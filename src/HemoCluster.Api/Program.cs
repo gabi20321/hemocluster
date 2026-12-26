@@ -33,5 +33,6 @@ app.UseHttpsRedirection();
 
 app.MapFieldEndpoints();
 app.MapSlideEndpoints();
+app.MapCellEndpoints();
 
 app.Run();

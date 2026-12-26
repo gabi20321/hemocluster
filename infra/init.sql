@@ -55,3 +55,7 @@ CREATE TABLE detected_cells (
 );
 
 CREATE INDEX idx_cells_field ON detected_cells (field_id);
+
+-- cosine distance, matching the <=> operator used by similar cell search
+CREATE INDEX IF NOT EXISTS idx_cells_embedding_hnsw
+    ON detected_cells USING hnsw (embedding vector_cosine_ops);

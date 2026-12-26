@@ -1,5 +1,7 @@
 @host = http://localhost:5119
 @slideId = 00000000-0000-0000-0000-000000000000
+@fieldId = 00000000-0000-0000-0000-000000000000
+@cellId = 00000000-0000-0000-0000-000000000000
 
 POST {{host}}/api/v1/fields
 Content-Type: multipart/form-data; boundary=field
@@ -21,3 +23,15 @@ Content-Type: image/jpeg
 
 ###
 GET {{host}}/api/v1/slides/{{slideId}}/status
+
+###
+GET {{host}}/api/v1/slides/{{slideId}}/summary
+
+###
+GET {{host}}/api/v1/fields/{{fieldId}}/cells
+
+###
+GET {{host}}/api/v1/fields/{{fieldId}}/image
+
+###
+GET {{host}}/api/v1/cells/{{cellId}}/similar?limit=10
