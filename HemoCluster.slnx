@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HemoCluster.Api/HemoCluster.Api.csproj" />
+    <Project Path="src/HemoCluster.Application/HemoCluster.Application.csproj" />
+    <Project Path="src/HemoCluster.Domain/HemoCluster.Domain.csproj" />
+    <Project Path="src/HemoCluster.Infrastructure/HemoCluster.Infrastructure.csproj" />
+  </Folder>
+</Solution>
