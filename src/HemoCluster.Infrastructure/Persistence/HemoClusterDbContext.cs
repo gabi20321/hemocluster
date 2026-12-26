@@ -1,0 +1,16 @@
+using HemoCluster.Domain.Fields;
+using HemoCluster.Domain.Jobs;
+using HemoCluster.Domain.Slides;
+using Microsoft.EntityFrameworkCore;
+
+namespace HemoCluster.Infrastructure.Persistence;
+
+public sealed class HemoClusterDbContext(DbContextOptions<HemoClusterDbContext> options) : DbContext(options)
+{
+    public DbSet<Slide> Slides => Set<Slide>();
+    public DbSet<MicroscopeField> Fields => Set<MicroscopeField>();
+    public DbSet<ProcessingJob> Jobs => Set<ProcessingJob>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(HemoClusterDbContext).Assembly);
+}
