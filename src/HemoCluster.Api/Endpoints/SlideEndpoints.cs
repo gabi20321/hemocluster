@@ -13,6 +13,10 @@ internal static class SlideEndpoints
         routes.MapGet("/api/v1/slides/{id:guid}/status", GetStatusAsync)
             .WithName(StatusRoute)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        routes.MapGet("/api/v1/slides/{id:guid}/summary", GetSummaryAsync)
+            .WithName("GetSlideSummary")
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Results<Ok<SlideStatusResponse>, ProblemHttpResult>> GetStatusAsync(
@@ -22,6 +26,19 @@ internal static class SlideEndpoints
     {
         return await query.ExecuteAsync(id, cancellationToken) is { } status
             ? TypedResults.Ok(status)
-            : TypedResults.Problem($"Slide '{id}' was not found.", statusCode: StatusCodes.Status404NotFound);
+            : SlideNotFound(id);
     }
+
+    private static async Task<Results<Ok<SlideSummaryResponse>, ProblemHttpResult>> GetSummaryAsync(
+        Guid id,
+        SlideSummaryQuery query,
+        CancellationToken cancellationToken)
+    {
+        return await query.ExecuteAsync(id, cancellationToken) is { } summary
+            ? TypedResults.Ok(summary)
+            : SlideNotFound(id);
+    }
+
+    private static ProblemHttpResult SlideNotFound(Guid id) =>
+        TypedResults.Problem($"Slide '{id}' was not found.", statusCode: StatusCodes.Status404NotFound);
 }

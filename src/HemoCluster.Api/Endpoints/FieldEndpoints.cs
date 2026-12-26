@@ -19,6 +19,15 @@ internal static class FieldEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(FieldUploadValidator.MaxFileBytes + MultipartOverheadBytes))
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+
+        routes.MapGet("/api/v1/fields/{id:guid}/cells", GetCellsAsync)
+            .WithName("GetFieldCells")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        routes.MapGet("/api/v1/fields/{id:guid}/image", GetImageAsync)
+            .WithName("GetFieldImage")
+            .Produces(StatusCodes.Status200OK, contentType: "image/jpeg", additionalContentTypes: "image/png")
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Results<AcceptedAtRoute<UploadFieldResult>, ValidationProblem, ProblemHttpResult>> UploadAsync(
@@ -48,5 +57,25 @@ internal static class FieldEndpoints
         {
             return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status409Conflict);
         }
+    }
+
+    private static async Task<Results<Ok<FieldCellsResponse>, ProblemHttpResult>> GetCellsAsync(
+        Guid id,
+        FieldCellsQuery query,
+        CancellationToken cancellationToken)
+    {
+        return await query.ExecuteAsync(id, cancellationToken) is { } cells
+            ? TypedResults.Ok(cells)
+            : TypedResults.Problem($"Field '{id}' was not found.", statusCode: StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> GetImageAsync(
+        Guid id,
+        FieldImageQuery query,
+        CancellationToken cancellationToken)
+    {
+        return await query.ExecuteAsync(id, cancellationToken) is { } image
+            ? TypedResults.Stream(image.Content, image.ContentType)
+            : TypedResults.Problem($"No image was found for field '{id}'.", statusCode: StatusCodes.Status404NotFound);
     }
 }
