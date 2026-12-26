@@ -12,7 +12,8 @@ import cv2
 import numpy as np
 
 from detector import CellDetector, Detection
-from embedder import EMBEDDING_SIZE, BaselineHistogramEmbedder
+from preprocessing import CELL_INPUT_SIZE, REFERENCE_BACKGROUND, balance_background, to_square
+from embedder import EMBEDDING_SIZE, WHITE_CLASSES, OnnxCellEmbedder
 from errors import UnprocessableFieldError
 from image_loader import load_image
 from quality_gate import assess_quality
@@ -50,10 +51,12 @@ class PipelineTests(unittest.TestCase):
             Detection("RBC", 0.8, 0, 348, 52, 104),
             Detection("WBC", 0.9, 358, 208, 184, 184),
         )
-        cells = analyze_cells(synthetic_field(), UM_PER_PIXEL, detector, BaselineHistogramEmbedder())
+        cells = analyze_cells(synthetic_field(), UM_PER_PIXEL, detector, OnnxCellEmbedder())
 
         # the red cell cut by the edge is dropped
-        self.assertEqual([cell.predicted_class for cell in cells], ["RBC", "RBC", "WBC"])
+        self.assertEqual([cell.predicted_class for cell in cells[:2]], ["RBC", "RBC"])
+        self.assertEqual(len(cells), 3)
+        self.assertIn(cells[2].predicted_class, WHITE_CLASSES)
         for cell in cells[:2]:
             self.assertAlmostEqual(cell.area_um2, 36, delta=5)
             self.assertEqual(cell.nc_ratio, 0)
@@ -67,7 +70,7 @@ class PipelineTests(unittest.TestCase):
     def test_real_model_handles_empty_and_rescaled_fields(self) -> None:
         detector = CellDetector()
         empty = np.full((481, 643, 3), BACKGROUND, np.uint8)
-        self.assertEqual(analyze_cells(empty, UM_PER_PIXEL, detector, BaselineHistogramEmbedder()), [])
+        self.assertEqual(analyze_cells(empty, UM_PER_PIXEL, detector, OnnxCellEmbedder()), [])
 
         field = synthetic_field()
         half = cv2.resize(field, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
@@ -78,6 +81,16 @@ class PipelineTests(unittest.TestCase):
 
         with self.assertRaises(UnprocessableFieldError):
             detector.detect(np.zeros((3000, 3000, 3), np.uint8), 1.0)
+
+    def test_color_cast_is_removed_and_shape_is_kept(self) -> None:
+        field = synthetic_field()
+        yellow = np.clip(field * np.array([0.8, 1.0, 1.15]), 0, 255).astype(np.uint8)
+        background = balance_background(yellow)[5:60, 300:600].reshape(-1, 3).mean(0)
+        self.assertLess(np.abs(background - REFERENCE_BACKGROUND).max(), 5)
+
+        square = to_square(np.zeros((40, 80, 3), np.uint8))
+        self.assertEqual(square.shape, (CELL_INPUT_SIZE, CELL_INPUT_SIZE, 3))
+        self.assertEqual(int((square[..., 0] == 0).sum()), CELL_INPUT_SIZE * CELL_INPUT_SIZE // 2)
 
     def test_quality_gate_names_the_problem(self) -> None:
         field = synthetic_field()

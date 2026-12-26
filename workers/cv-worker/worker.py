@@ -8,10 +8,11 @@ import psycopg
 import db
 from config import Settings, load_settings
 from detector import CellDetector
-from embedder import BaselineHistogramEmbedder, CellCrop, CellEmbedder
+from embedder import CellCrop, CellEmbedder, OnnxCellEmbedder
 from errors import UnprocessableFieldError
 from image_loader import load_image
 from morphometry import measure
+from preprocessing import balance_background
 from quality_gate import assess_quality
 from segmentation import segment_cells
 
@@ -27,9 +28,11 @@ def analyze_cells(
     image: np.ndarray, um_per_pixel: float, detector: CellDetector, embedder: CellEmbedder
 ) -> list[db.CellRecord]:
     cells = segment_cells(image, detector.detect(image, um_per_pixel))
+    # the classifier was trained on corrected colors, so other stains need the same correction
+    balanced = balance_background(image)
     crops = [
         CellCrop(
-            image[cell.detection.window],
+            balanced[cell.detection.window],
             cell.mask,
             cell.detection.label,
             cell.detection.score,
@@ -120,7 +123,7 @@ def main() -> None:
     stop = threading.Event()
     for signal_number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signal_number, lambda *_: stop.set())
-    run(load_settings(), CellDetector(), BaselineHistogramEmbedder(), stop)
+    run(load_settings(), CellDetector(), OnnxCellEmbedder(), stop)
     logger.info("stopped")
 
 
