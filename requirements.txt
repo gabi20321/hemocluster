@@ -1,0 +1,16 @@
+--extra-index-url https://download.pytorch.org/whl/cu126
+
+# cv worker
+numpy==2.5.5
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+pgvector==0.5.1
+psycopg[binary]==3.3.11
+python-dotenv==1.2.5
+tzdata==2026.6
+
+# detector training
+onnx==1.24.0
+onnxscript==0.7.2
+torch==2.14.1+cu126
+torchvision==0.29.1+cu126
