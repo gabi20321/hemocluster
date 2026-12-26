@@ -1,7 +1,7 @@
-"""train the cell detector on the bccd train split and export it to onnx.
+#train the cell detector on the bccd train split and export it to onnx.
 
-python ml/train_detector.py --data data/raw/bccd/BCCD --output workers/cv-worker/models/cell-detector.onnx
-"""
+#python ml/train_detector.py --data data/raw/bccd/BCCD --output workers/cv-worker/models/cell-detector.onnx
+
 
 import argparse
 import copy
