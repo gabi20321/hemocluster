@@ -41,6 +41,9 @@ public sealed class FieldCellsQuery(NpgsqlDataSource dataSource, IImageStorage s
         var cells = await connection.QueryAsync<FieldCell>(
             new CommandDefinition(CellsSql, new { fieldId }, cancellationToken: cancellationToken));
 
+        // return the connection to the pool before the slower image request
+        await connection.CloseAsync();
+
         await using var image = await storage.OpenReadAsync(storageKey, cancellationToken);
         var size = image is null ? null : await ImageSizeReader.ReadAsync(image, cancellationToken);
 

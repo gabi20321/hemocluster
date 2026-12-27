@@ -91,15 +91,18 @@ export function Sidebar(props: Props) {
 function UploadForm({ onUploaded }: { onUploaded: (result: UploadResult) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     setBusy(true);
     setError(null);
+    setDuplicate(false);
     try {
       const result = await uploadField(new FormData(form));
       form.reset();
+      setDuplicate(result.alreadyUploaded);
       onUploaded(result);
     } catch (failure) {
       setError(failure as ApiError);
@@ -125,6 +128,7 @@ function UploadForm({ onUploaded }: { onUploaded: (result: UploadResult) => void
           <input name="file" type="file" required accept=".png,.jpg,.jpeg" />
         </label>
         {error && <p role="alert" className="form-error">{error.message}</p>}
+        <div role="status">{duplicate && <p>This image was already uploaded.</p>}</div>
         <button type="submit" className="primary" disabled={busy}>
           {busy ? 'Uploading' : 'Upload image'}
         </button>

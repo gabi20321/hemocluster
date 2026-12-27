@@ -1,6 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cu126
 
 # cv worker
+boto3==1.45.8
 numpy==2.5.5
 onnxruntime==1.32.0
 opencv-python-headless==5.1.0.95

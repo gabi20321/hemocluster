@@ -10,7 +10,7 @@ from config import Settings, load_settings
 from detector import CellDetector
 from embedder import CellCrop, CellEmbedder, OnnxCellEmbedder
 from errors import UnprocessableFieldError
-from image_loader import load_image
+from image_loader import ImageStore, load_image
 from morphometry import measure
 from preprocessing import balance_background
 from quality_gate import assess_quality
@@ -59,14 +59,14 @@ def analyze_cells(
 
 
 def process_job(
-    connection: psycopg.Connection, settings: Settings, detector: CellDetector, embedder: CellEmbedder, job: db.Job
+    connection: psycopg.Connection, images: ImageStore, detector: CellDetector, embedder: CellEmbedder, job: db.Job
 ) -> None:
     try:
         smallest, largest = UM_PER_PIXEL_RANGE
         if not smallest <= job.um_per_pixel <= largest:
             raise UnprocessableFieldError(f"um_per_pixel must be between {smallest} and {largest}")
 
-        image = load_image(settings.upload_root, job.storage_key)
+        image = load_image(images, job.storage_key)
         quality = assess_quality(image)
         # reject blurry fields before running segmentation and inference
         if quality.rejection_reason:
@@ -89,11 +89,12 @@ def process_job(
 
 
 def run(settings: Settings, detector: CellDetector, embedder: CellEmbedder, stop: threading.Event) -> None:
+    images = ImageStore(settings)
     while not stop.is_set():
         try:
             with db.connect(settings.database_url) as connection:
                 logger.info("connected, polling for jobs with %s", embedder.model_version)
-                _poll(connection, settings, detector, embedder, stop)
+                _poll(connection, images, detector, embedder, stop)
         except psycopg.OperationalError as error:
             logger.error("database unavailable, retrying: %s", error)
             stop.wait(RECONNECT_SECONDS)
@@ -101,7 +102,7 @@ def run(settings: Settings, detector: CellDetector, embedder: CellEmbedder, stop
 
 def _poll(
     connection: psycopg.Connection,
-    settings: Settings,
+    images: ImageStore,
     detector: CellDetector,
     embedder: CellEmbedder,
     stop: threading.Event,
@@ -113,7 +114,7 @@ def _poll(
             stop.wait(POLL_SECONDS)
             continue
         try:
-            process_job(connection, settings, detector, embedder, job)
+            process_job(connection, images, detector, embedder, job)
         except db.LeaseLostError:
             logger.warning("job %s was taken over, result dropped", job.id)
 

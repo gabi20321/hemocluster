@@ -16,6 +16,7 @@ internal sealed class MicroscopeFieldConfiguration : IEntityTypeConfiguration<Mi
         builder.Property(field => field.SlideId).HasColumnName("slide_id");
         builder.Property(field => field.StorageKey).HasColumnName("storage_key");
         builder.Property(field => field.UmPerPixel).HasColumnName("um_per_pixel");
+        builder.Property(field => field.ContentSha256).HasColumnName("content_sha256");
         builder.Property(field => field.QualityScore).HasColumnName("quality_score");
         builder.Property(field => field.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
 

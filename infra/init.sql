@@ -16,8 +16,14 @@ CREATE TABLE microscope_fields (
     storage_key     TEXT NOT NULL,
     um_per_pixel    DOUBLE PRECISION NOT NULL CHECK (um_per_pixel > 0),
     quality_score   DOUBLE PRECISION,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- null only for images uploaded before migration 005
+    content_sha256  TEXT CHECK (content_sha256 ~ '^[0-9a-f]{64}$')
 );
+
+-- the scale is part of the key, because analysing the same image at another scale gives other results
+CREATE UNIQUE INDEX IF NOT EXISTS idx_fields_content
+    ON microscope_fields (slide_id, content_sha256, um_per_pixel);
 
 CREATE TABLE processing_jobs (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,5 +1,4 @@
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +40,13 @@ class FixedDetector:
 
     def detect(self, image: np.ndarray, um_per_pixel: float) -> list[Detection]:
         return list(self.detections)
+
+
+class StoredImages:
+    """stands in for object storage"""
+
+    def __init__(self, files: dict[str, bytes]) -> None:
+        self.read = files.get
 
 
 class PipelineTests(unittest.TestCase):
@@ -105,15 +111,18 @@ class PipelineTests(unittest.TestCase):
             self.assertIn(reason, assess_quality(image).rejection_reason or "")
 
     def test_loader_rejects_unusable_files(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder).resolve() / "uploads"
-            root.mkdir()
-            (root.parent / "secret.png").write_bytes(cv2.imencode(".png", synthetic_field())[1].tobytes())
-            (root / "broken.jpg").write_bytes(b"\xff\xd8\xffnot an image")
-            (root / "huge.png").write_bytes(cv2.imencode(".png", np.zeros((8000, 8000), np.uint8))[1].tobytes())
-            for key in ("../secret.png", "missing.jpg", "broken.jpg", "huge.png"):
-                with self.subTest(key), self.assertRaises(UnprocessableFieldError):
-                    load_image(root, key)
+        images = StoredImages(
+            {
+                "good.png": cv2.imencode(".png", synthetic_field())[1].tobytes(),
+                "empty.png": b"",
+                "broken.jpg": b"\xff\xd8\xffnot an image",
+                "huge.png": cv2.imencode(".png", np.zeros((8000, 8000), np.uint8))[1].tobytes(),
+            }
+        )
+        self.assertEqual(load_image(images, "good.png").shape, (480, 640, 3))
+        for key in ("missing.jpg", "empty.png", "broken.jpg", "huge.png"):
+            with self.subTest(key), self.assertRaises(UnprocessableFieldError):
+                load_image(images, key)
 
 
 if __name__ == "__main__":
