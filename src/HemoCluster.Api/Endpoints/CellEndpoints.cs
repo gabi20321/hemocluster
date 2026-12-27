@@ -1,4 +1,6 @@
 using HemoCluster.Application.Cells;
+using HemoCluster.Domain.Cells;
+using HemoCluster.Domain.Slides;
 using HemoCluster.Infrastructure.Cells;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -13,6 +15,41 @@ internal static class CellEndpoints
         routes.MapGet("/api/v1/cells/{id:guid}/similar", GetSimilarAsync)
             .WithName("GetSimilarCells")
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        routes.MapPost("/api/v1/cells/batch-reclassify", BatchReclassifyAsync)
+            .WithName("BatchReclassifyCells")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+    }
+
+    private static async Task<Results<Ok<BatchReclassifyResult>, ValidationProblem, ProblemHttpResult>>
+        BatchReclassifyAsync(
+            BatchReclassifyRequest request,
+            BatchReclassifyHandler handler,
+            CancellationToken cancellationToken)
+    {
+        var errors = BatchReclassifyValidator.Validate(request);
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        // shortcut: reviewedBy is whatever the client sends, take it from the token once jwt auth exists
+        var command = new BatchReclassifyCommand(
+            [.. request.Cells!.Select(cell => cell!)], request.NewClass!, request.ReviewedBy!.Trim());
+
+        try
+        {
+            return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+        }
+        catch (CellsNotFoundException exception)
+        {
+            return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status404NotFound);
+        }
+        catch (Exception exception) when (exception is StaleCellsException or SlideSignedOffException)
+        {
+            return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status409Conflict);
+        }
     }
 
     private static async Task<Results<Ok<IReadOnlyList<SimilarCell>>, ProblemHttpResult>> GetSimilarAsync(

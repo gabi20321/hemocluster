@@ -1,6 +1,8 @@
 using HemoCluster.Application.Storage;
 using HemoCluster.Infrastructure.Cells;
 using HemoCluster.Infrastructure.Fields;
+using HemoCluster.Infrastructure.Jobs;
+using HemoCluster.Infrastructure.Metrics;
 using HemoCluster.Infrastructure.Persistence;
 using HemoCluster.Infrastructure.Slides;
 using HemoCluster.Infrastructure.Storage;
@@ -37,6 +39,9 @@ public static class DependencyInjection
         services.AddScoped<SimilarCellsQuery>();
         services.AddScoped<FieldCellsQuery>();
         services.AddScoped<FieldImageQuery>();
+        services.AddScoped<BatchReclassifyHandler>();
+        services.AddScoped<ModelMetricsQuery>();
+        services.AddSingleton<ExpiredLeaseReclaimer>();
 
         return services;
     }

@@ -20,4 +20,5 @@ public sealed record FieldCell(
     double AreaUm2,
     double Circularity,
     double NcRatio,
-    string ModelVersion);
+    string ModelVersion,
+    uint Version);

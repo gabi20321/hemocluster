@@ -10,12 +10,17 @@ public sealed class Slide
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public void AcceptNewField()
+    public void EnsureNotSignedOff()
     {
         if (Status == SlideStatus.SignedOff)
         {
             throw new SlideSignedOffException(ExternalSampleId);
         }
+    }
+
+    public void AcceptNewField()
+    {
+        EnsureNotSignedOff();
 
         // a new field makes the reviewed summary stale, but must not hide work already in progress
         if (Status == SlideStatus.ReviewRequired)

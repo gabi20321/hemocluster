@@ -21,7 +21,8 @@ public sealed class FieldCellsQuery(NpgsqlDataSource dataSource, IImageStorage s
                area_um2 AS AreaUm2,
                circularity AS Circularity,
                nc_ratio AS NcRatio,
-               model_version AS ModelVersion
+               model_version AS ModelVersion,
+               xmin AS Version
         FROM detected_cells
         WHERE field_id = @fieldId
           AND created_at = (SELECT max(created_at) FROM detected_cells WHERE field_id = @fieldId)
