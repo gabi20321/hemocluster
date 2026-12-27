@@ -19,25 +19,33 @@ public sealed class S3ImageStorage(IOptions<ImageStorageOptions> options) : IIma
             ServiceURL = options.Value.ServiceUrl,
             // bucket names as subdomains would need dns entries
             ForcePathStyle = true,
-            Timeout = TimeSpan.FromSeconds(30)
+            // the storage is close by, so a slow answer means trouble and the user should hear about it soon
+            // windows needs 2 seconds to give up on ipv6 when the address is "localhost"
+            ConnectTimeout = TimeSpan.FromSeconds(3),
+            Timeout = TimeSpan.FromSeconds(10),
+            MaxErrorRetry = 1
         });
 
     public Task SaveAsync(string storageKey, Stream content, CancellationToken cancellationToken) =>
-        _client.PutObjectAsync(
-            new PutObjectRequest
-            {
-                BucketName = _bucket,
-                Key = storageKey,
-                InputStream = content,
-                AutoCloseStream = false
-            },
+        CallAsync(
+            () => _client.PutObjectAsync(
+                new PutObjectRequest
+                {
+                    BucketName = _bucket,
+                    Key = storageKey,
+                    InputStream = content,
+                    AutoCloseStream = false
+                },
+                cancellationToken),
             cancellationToken);
 
     public async Task<Stream?> OpenReadAsync(string storageKey, CancellationToken cancellationToken)
     {
         try
         {
-            return (await _client.GetObjectAsync(_bucket, storageKey, cancellationToken)).ResponseStream;
+            var response = await CallAsync(
+                () => _client.GetObjectAsync(_bucket, storageKey, cancellationToken), cancellationToken);
+            return response.ResponseStream;
         }
         // a missing bucket is also a 404, but it is a setup error and must not look like a missing image
         catch (AmazonS3Exception exception)
@@ -47,8 +55,38 @@ public sealed class S3ImageStorage(IOptions<ImageStorageOptions> options) : IIma
         }
     }
 
+    public async Task<bool> ExistsAsync(string storageKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await CallAsync(
+                () => _client.GetObjectMetadataAsync(_bucket, storageKey, cancellationToken), cancellationToken);
+            return true;
+        }
+        // this request has no body that could tell a missing bucket apart, but saving to it fails right after
+        catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+    }
+
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) =>
-        _client.DeleteObjectAsync(_bucket, storageKey, cancellationToken);
+        CallAsync(() => _client.DeleteObjectAsync(_bucket, storageKey, cancellationToken), cancellationToken);
 
     public void Dispose() => _client.Dispose();
+
+    private static async Task<T> CallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await call();
+        }
+        // no status code means that no answer arrived at all
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested
+            && exception is HttpRequestException or TimeoutException or OperationCanceledException
+                or AmazonServiceException { StatusCode: 0 or >= HttpStatusCode.InternalServerError })
+        {
+            throw new StorageUnavailableException(exception);
+        }
+    }
 }

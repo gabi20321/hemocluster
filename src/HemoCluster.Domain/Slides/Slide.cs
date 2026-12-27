@@ -18,6 +18,18 @@ public sealed class Slide
         }
     }
 
+    public void SignOff(DateTimeOffset signedAt)
+    {
+        EnsureNotSignedOff();
+        if (Status != SlideStatus.ReviewRequired)
+        {
+            throw new SlideNotReadyException(ExternalSampleId, "its analysis is still running.");
+        }
+
+        Status = SlideStatus.SignedOff;
+        UpdatedAt = signedAt;
+    }
+
     public void AcceptNewField()
     {
         EnsureNotSignedOff();

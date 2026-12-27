@@ -3,6 +3,19 @@
 @fieldId = 00000000-0000-0000-0000-000000000000
 @cellId = 00000000-0000-0000-0000-000000000000
 
+### log in first; every other request needs the cookie this returns
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "username": "your-name", "password": "your-password" }
+
+###
+GET {{host}}/api/v1/auth/me
+
+###
+POST {{host}}/api/v1/auth/logout
+
+###
 POST {{host}}/api/v1/fields
 Content-Type: multipart/form-data; boundary=field
 
@@ -31,6 +44,15 @@ GET {{host}}/api/v1/slides/{{slideId}}/status
 GET {{host}}/api/v1/slides/{{slideId}}/summary
 
 ###
+GET {{host}}/api/v1/slides/{{slideId}}/integrity
+
+### take stateHash from the integrity response; this cannot be undone
+POST {{host}}/api/v1/slides/{{slideId}}/sign-off
+Content-Type: application/json
+
+{ "stateHash": "" }
+
+###
 GET {{host}}/api/v1/fields/{{fieldId}}/cells
 
 ###
@@ -45,8 +67,7 @@ Content-Type: application/json
 
 {
   "cells": [{ "id": "{{cellId}}", "version": 0 }],
-  "newClass": "LYMPHOCYTE",
-  "reviewedBy": "dr.example"
+  "newClass": "LYMPHOCYTE"
 }
 
 ### take the batch id and cells from the batch-reclassify response
@@ -54,8 +75,7 @@ POST {{host}}/api/v1/cells/batch-reclassify/00000000-0000-0000-0000-000000000000
 Content-Type: application/json
 
 {
-  "cells": [{ "id": "00000000-0000-0000-0000-000000000000", "version": 1 }],
-  "reviewedBy": "reviewer@lab"
+  "cells": [{ "id": "00000000-0000-0000-0000-000000000000", "version": 1 }]
 }
 
 ###

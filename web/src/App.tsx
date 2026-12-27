@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ApiError,
   reclassify,
@@ -11,16 +11,17 @@ import {
   type SlideStatusResponse,
   type SlideSummary,
   type UploadResult,
+  type User,
 } from './api.ts';
 import { classSign } from './classes.ts';
 import { Hemogram, ReclassifyForm, SelectedCell, SimilarStrip } from './Inspector.tsx';
-import { isReviewerValid, jobMessage, scopeText } from './review.ts';
+import { jobMessage, scopeText } from './review.ts';
 import { Sidebar } from './Sidebar.tsx';
+import { SignOff } from './SignOff.tsx';
 import { defaultCell, findStartSlide, latestJobs, similarPath } from './start.ts';
 import { Viewer } from './Viewer.tsx';
 
 const POLL_MS = 3000;
-const REVIEWER_KEY = 'hemocluster.reviewer';
 const NONE: ReadonlySet<string> = new Set();
 const NO_CELLS: FieldCells['cells'] = [];
 
@@ -28,17 +29,25 @@ interface Notice {
   kind: 'success' | 'error';
   text: string;
   /** Set while the last batch can still be undone. */
-  undo?: { batchId: string; cells: CellVersion[]; scope: string; reviewedBy: string };
+  undo?: { batchId: string; cells: CellVersion[]; scope: string };
 }
 
-export function App() {
+const watchVisibility = (listener: () => void) => {
+  document.addEventListener('visibilitychange', listener);
+  return () => document.removeEventListener('visibilitychange', listener);
+};
+
+export function App({ user, onLogout }: { user: User; onLogout: () => void }) {
+  // the api enforces both, this only hides what it would refuse
+  const canReview = user.role !== 'VIEWER';
+  const canSign = user.role === 'ADMIN';
+
   const [pickedSlide, setPickedSlide] = useState<string>();
   const [pickedField, setPickedField] = useState<string>();
   const [pickedCell, setPickedCell] = useState<string>();
   const [checked, setChecked] = useState<ReadonlySet<string>>(NONE);
   const [stale, setStale] = useState<ReadonlySet<string>>(NONE);
   const [newClass, setNewClass] = useState('');
-  const [reviewer, setReviewer] = useState(() => localStorage.getItem(REVIEWER_KEY) ?? '');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -47,11 +56,14 @@ export function App() {
   const slideList = slides.data;
   useEffect(() => {
     if (pickedSlide || !slideList?.length) return;
-    let active = true;
-    findStartSlide(slideList).then((id) => active && setPickedSlide(id));
-    return () => {
-      active = false;
-    };
+    const controller = new AbortController();
+    findStartSlide(slideList, controller.signal).then(
+      (id) => !controller.signal.aborted && setPickedSlide(id),
+      () => {
+        // the page or the login ended, so there is nothing left to open
+      },
+    );
+    return () => controller.abort();
   }, [pickedSlide, slideList]);
 
   const status = useGet<SlideStatusResponse>(slideId ? `/slides/${slideId}/status` : null);
@@ -85,15 +97,23 @@ export function App() {
   const active = status.data?.status === 'QUEUED' || status.data?.status === 'PROCESSING';
   const { reload: reloadStatus, loadedId } = status;
   const { reload: reloadSlides } = slides;
+  const visible = useSyncExternalStore(watchVisibility, () => !document.hidden);
+  const paused = useRef(false);
   useEffect(() => {
     if (!active) return;
+    if (!visible) {
+      paused.current = true;
+      return;
+    }
     // scheduled after each answer, so a slow api is never asked twice at once
     const timer = setTimeout(() => {
       reloadStatus();
       reloadSlides();
-    }, POLL_MS);
+      // whatever was missed while the tab was hidden shows at once
+    }, paused.current ? 0 : POLL_MS);
+    paused.current = false;
     return () => clearTimeout(timer);
-  }, [active, loadedId, reloadStatus, reloadSlides]);
+  }, [active, visible, loadedId, reloadStatus, reloadSlides]);
 
   const locked = status.data?.status === 'SIGNED_OFF';
   // a slide can be signed off after its cells were checked
@@ -166,7 +186,7 @@ export function App() {
     setSaving(true);
     setStale(NONE);
     try {
-      await undoBatch(last.batchId, last.cells, isReviewerValid(reviewer) ? reviewer.trim() : last.reviewedBy);
+      await undoBatch(last.batchId, last.cells);
       setNotice({ kind: 'success', text: `Undone: ${last.scope} back to the previous class.` });
     } catch (failure) {
       const error = failure as ApiError;
@@ -186,20 +206,18 @@ export function App() {
   }
 
   async function apply() {
-    if (saving || !cell || !newClass || !isReviewerValid(reviewer)) return;
+    if (saving || !cell || !newClass) return;
     setSaving(true);
     setNotice(null);
     setStale(NONE);
     // the default cell depends on its class, so pin it before the class changes
     setPickedCell(cell.id);
-    const name = reviewer.trim();
     try {
-      const result = await reclassify(batch, newClass, name);
-      localStorage.setItem(REVIEWER_KEY, name);
+      const result = await reclassify(batch, newClass);
       setNotice({
         kind: 'success',
         text: `Last batch: ${scope} set to ${classSign(result.newClass).name}.`,
-        undo: { batchId: result.batchId, cells: result.cells, scope, reviewedBy: name },
+        undo: { batchId: result.batchId, cells: result.cells, scope },
       });
       setChecked(NONE);
       setNewClass('');
@@ -234,12 +252,14 @@ export function App() {
   return (
     <div className="workstation">
       <Sidebar
+        user={user}
         slides={slides.data}
         error={slides.error ?? status.error}
         slideId={slideId}
         slideStatus={status.data?.status}
         fields={fields}
         fieldId={field?.fieldId}
+        canUpload={canReview}
         busy={saving}
         onSlide={openSlide}
         onField={openField}
@@ -248,6 +268,7 @@ export function App() {
           slides.reload();
           status.reload();
         }}
+        onLogout={onLogout}
       />
       {field ? (
         <Viewer
@@ -266,18 +287,35 @@ export function App() {
         <main className="viewer empty">
           <p>
             {slides.data?.length === 0
-              ? 'Upload a field image to see its cells here.'
+              ? canReview
+                ? 'Upload a field image to see its cells here.'
+                : 'There are no slides yet.'
               : slides.error || status.error
                 ? 'Slides could not be loaded.'
                 : status.data
-                  ? `${status.data.externalSampleId} has no fields yet. Upload an image with this sample ID to add one.`
+                  ? `${status.data.externalSampleId} has no fields yet.${canReview ? ' Upload an image with this sample ID to add one.' : ''}`
                   : 'Loading slide'}
           </p>
         </main>
       )}
       <aside className="inspector" aria-label="Inspector">
         <div className="inspector-scroll">
-          {slideId && <Hemogram summary={summary.data} error={summary.error} />}
+          {slideId && (
+            <Hemogram summary={summary.data} error={summary.error}>
+              {status.data && (
+                <SignOff
+                  key={slideId}
+                  slide={status.data}
+                  canSign={canSign}
+                  onSigned={() => {
+                    slides.reload();
+                    status.reload();
+                    reloadCells();
+                  }}
+                />
+              )}
+            </Hemogram>
+          )}
           {cell ? (
             <>
               <SelectedCell cell={cell} previewClass={previewClass} />
@@ -288,7 +326,7 @@ export function App() {
                 checked={picked}
                 stale={stale}
                 previewClass={previewClass}
-                readOnly={locked}
+                readOnly={locked || !canReview}
                 busy={saving}
                 onChange={setChecked}
               />
@@ -297,17 +335,19 @@ export function App() {
             <p className="quiet">Cell measurements and similar cells appear here once a field has detected cells.</p>
           )}
         </div>
-        {cell && (
+        {cell && !canReview && (
+          <p className="reclassify quiet">Your account can view results, but not change them.</p>
+        )}
+        {cell && canReview && (
           <ReclassifyForm
             scope={scope}
             newClass={newClass}
-            reviewer={reviewer}
+            reviewer={user.username}
             saving={saving}
             loading={fieldCells.pending || similar.pending}
             locked={locked}
             notice={notice}
             onClass={setNewClass}
-            onReviewer={setReviewer}
             onApply={apply}
             onUndo={notice?.undo && (() => undo(notice.undo!))}
           />

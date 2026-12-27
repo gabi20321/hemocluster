@@ -9,6 +9,8 @@ public sealed record SlideStatusResponse(
     SlideStatus Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
+    string? SignedBy,
+    DateTimeOffset? SignedAt,
     IReadOnlyList<FieldJobStatus> Fields);
 
 public sealed record FieldJobStatus(

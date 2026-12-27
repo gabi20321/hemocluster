@@ -31,7 +31,7 @@ public sealed class BatchReclassifyHandler(HemoClusterDbContext db, ILogger<Batc
             throw new StaleCellsException(stale);
         }
 
-        db.AuditLogs.AddRange(cells.Select(cell => cell.Review(command.NewClass, command.ReviewedBy, batchId)));
+        db.AuditLogs.AddRange(cells.Select(cell => cell.Review(command.NewClass, command.Reviewer, batchId)));
         return new BatchReclassifyResult(
             batchId, command.NewClass, await CommitAsync(transaction, cells, cancellationToken));
     }
@@ -74,7 +74,7 @@ public sealed class BatchReclassifyHandler(HemoClusterDbContext db, ILogger<Batc
             .ToHashSetAsync(cancellationToken);
 
         db.AuditLogs.AddRange(cells.Select(cell =>
-            cell.Undo(entries[cell.Id], reviewedBefore.Contains(cell.Id), command.ReviewedBy, batchId)));
+            cell.Undo(entries[cell.Id], reviewedBefore.Contains(cell.Id), command.Reviewer, batchId)));
         return new BatchUndoResult(
             batchId, command.BatchId, await CommitAsync(transaction, cells, cancellationToken));
     }

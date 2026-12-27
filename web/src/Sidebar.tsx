@@ -6,6 +6,7 @@ import {
   type SlideListItem,
   type SlideStatus,
   type UploadResult,
+  type User,
 } from './api.ts';
 import { jobLabel } from './review.ts';
 
@@ -16,18 +17,23 @@ const SLIDE_LABELS: Record<SlideStatus, string> = {
   SIGNED_OFF: 'Signed off',
 };
 
+const ROLE_LABELS: Record<User['role'], string> = { VIEWER: 'Viewer', REVIEWER: 'Reviewer', ADMIN: 'Admin' };
+
 interface Props {
+  user: User;
   slides?: SlideListItem[];
   error?: string;
   slideId?: string;
   slideStatus?: SlideStatus;
   fields: FieldJobStatus[];
   fieldId?: string;
+  canUpload: boolean;
   busy: boolean;
   onSlide: (slideId: string) => void;
   onField: (fieldId: string) => void;
   onUploaded: (result: UploadResult) => void;
   onRetry: () => void;
+  onLogout: () => void;
 }
 
 export function Sidebar(props: Props) {
@@ -44,7 +50,7 @@ export function Sidebar(props: Props) {
           </div>
         )}
         {!slides && !error && <p className="quiet">Loading slides</p>}
-        {slides?.length === 0 && <p className="quiet">No slides yet. Upload a field image below to create one.</p>}
+        {slides?.length === 0 && <p className="quiet">No slides yet.{props.canUpload && ' Upload a field image below to create one.'}</p>}
         <ul>
           {slides?.map((slide) => {
             const open = slide.slideId === slideId;
@@ -83,7 +89,14 @@ export function Sidebar(props: Props) {
           })}
         </ul>
       </nav>
-      <UploadForm onUploaded={props.onUploaded} />
+      {props.canUpload && <UploadForm onUploaded={props.onUploaded} />}
+      <div className="account">
+        <p>
+          <strong title={props.user.username}>{props.user.username}</strong>
+          <span>{ROLE_LABELS[props.user.role]}</span>
+        </p>
+        <button type="button" onClick={props.onLogout}>Log out</button>
+      </div>
     </aside>
   );
 }
