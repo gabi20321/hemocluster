@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using HemoCluster.Api.Background;
 using HemoCluster.Api.Endpoints;
 using HemoCluster.Infrastructure;
 
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.ContentRootPath);
+builder.Services.AddHostedService<LeaseReclaimService>();
 
 // expose the same status names as the database, so api clients and sql never disagree
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -34,5 +36,6 @@ app.UseHttpsRedirection();
 app.MapFieldEndpoints();
 app.MapSlideEndpoints();
 app.MapCellEndpoints();
+app.MapMetricsEndpoints();
 
 app.Run();

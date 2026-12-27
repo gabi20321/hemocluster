@@ -24,7 +24,7 @@ public sealed class SimilarCellsQuery(NpgsqlDataSource dataSource)
     // relaxed_order may return neighbors slightly out of order; "+ 0" forces postgres to sort them again
     private const string NeighborsSql = """
         WITH nearest AS MATERIALIZED (
-            SELECT id, field_id, bbox_x, bbox_y, bbox_w, bbox_h, confidence,
+            SELECT id, field_id, bbox_x, bbox_y, bbox_w, bbox_h, confidence, xmin AS version,
                    COALESCE(final_class, predicted_class) AS cell_class,
                    embedding <=> (SELECT embedding FROM detected_cells WHERE id = @cellId) AS distance
             FROM detected_cells
@@ -40,7 +40,8 @@ public sealed class SimilarCellsQuery(NpgsqlDataSource dataSource)
                n.bbox_y + n.bbox_h AS Y2,
                n.cell_class AS CellClass,
                n.confidence AS Confidence,
-               1 - n.distance AS Similarity
+               1 - n.distance AS Similarity,
+               n.version AS Version
         FROM nearest n
         JOIN microscope_fields f ON f.id = n.field_id
         WHERE n.distance IS NOT NULL

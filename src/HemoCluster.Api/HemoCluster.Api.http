@@ -35,3 +35,16 @@ GET {{host}}/api/v1/fields/{{fieldId}}/image
 
 ###
 GET {{host}}/api/v1/cells/{{cellId}}/similar?limit=10
+
+### take id and version from the cells or similar response
+POST {{host}}/api/v1/cells/batch-reclassify
+Content-Type: application/json
+
+{
+  "cells": [{ "id": "{{cellId}}", "version": 0 }],
+  "newClass": "LYMPHOCYTE",
+  "reviewedBy": "dr.example"
+}
+
+###
+GET {{host}}/api/v1/metrics/models

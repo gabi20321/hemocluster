@@ -16,7 +16,7 @@ _WHITE = 1
 
 
 def load_typed_cells(root: Path, labels_file: Path, split: str) -> tuple[np.ndarray, np.ndarray]:
-    types = _read_types(labels_file)
+    types = read_types(labels_file)
     crops, labels = [], []
     for sample in load_split(root, split):
         boxes = sample.boxes[sample.labels == _WHITE].astype(int)
@@ -29,6 +29,6 @@ def load_typed_cells(root: Path, labels_file: Path, split: str) -> tuple[np.ndar
     return np.stack(crops), np.array(labels)
 
 
-def _read_types(labels_file: Path) -> dict[int, str]:
+def read_types(labels_file: Path) -> dict[int, str]:
     with labels_file.open(newline="") as file:
         return {int(row["Image"]): row["Category"].strip() for row in csv.DictReader(file) if row["Image"]}

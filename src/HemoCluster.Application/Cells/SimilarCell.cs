@@ -10,4 +10,5 @@ public sealed record SimilarCell(
     int Y2,
     string CellClass,
     double Confidence,
-    double Similarity);
+    double Similarity,
+    uint Version);
