@@ -95,6 +95,7 @@ export interface UploadResult {
   slideId: string;
   fieldId: string;
   jobId: string;
+  alreadyUploaded: boolean;
 }
 
 export interface ReclassifyResult {

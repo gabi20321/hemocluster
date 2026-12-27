@@ -6,4 +6,5 @@ public sealed record UploadFieldCommand(
     string FileExtension,
     Stream Content);
 
-public sealed record UploadFieldResult(Guid SlideId, Guid FieldId, Guid JobId);
+/// <param name="AlreadyUploaded">True when nothing was queued, because the slide already has this image at this scale.</param>
+public sealed record UploadFieldResult(Guid SlideId, Guid FieldId, Guid JobId, bool AlreadyUploaded);

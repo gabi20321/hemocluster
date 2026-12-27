@@ -30,7 +30,7 @@ internal static class FieldEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<Results<AcceptedAtRoute<UploadFieldResult>, ValidationProblem, ProblemHttpResult>> UploadAsync(
+    private static async Task<Results<Ok<UploadFieldResult>, AcceptedAtRoute<UploadFieldResult>, ValidationProblem, ProblemHttpResult>> UploadAsync(
         [FromForm] string? externalSampleId,
         [FromForm] double? umPerPixel,
         IFormFile? file,
@@ -51,7 +51,9 @@ internal static class FieldEndpoints
         try
         {
             var result = await handler.HandleAsync(command, cancellationToken);
-            return TypedResults.AcceptedAtRoute(result, SlideEndpoints.StatusRoute, new { id = result.SlideId });
+            return result.AlreadyUploaded
+                ? TypedResults.Ok(result)
+                : TypedResults.AcceptedAtRoute(result, SlideEndpoints.StatusRoute, new { id = result.SlideId });
         }
         catch (SlideSignedOffException exception)
         {

@@ -9,6 +9,7 @@ using HemoCluster.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace HemoCluster.Infrastructure;
@@ -17,21 +18,25 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        IConfiguration configuration,
-        string contentRootPath)
+        IConfiguration configuration)
     {
         var connectionString = Require(configuration, "ConnectionStrings:DefaultConnection");
-        var storageRoot = Require(configuration, "ImageStorage:RootPath");
+        // read here, so a missing value stops the start instead of the first upload
+        var imageStorage = new ImageStorageOptions
+        {
+            ServiceUrl = Require(configuration, "ImageStorage:ServiceUrl"),
+            Bucket = Require(configuration, "ImageStorage:Bucket"),
+            AccessKey = Require(configuration, "ImageStorage:AccessKey"),
+            SecretKey = Require(configuration, "ImageStorage:SecretKey")
+        };
 
         // ef core and dapper share one connection pool
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         services.AddDbContext<HemoClusterDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
 
-        // resolve against the content root so uploads do not depend on the launch directory
-        services.Configure<ImageStorageOptions>(options =>
-            options.RootPath = Path.GetFullPath(storageRoot, contentRootPath));
-        services.AddSingleton<IImageStorage, LocalDiskImageStorage>();
+        services.AddSingleton(Options.Create(imageStorage));
+        services.AddSingleton<IImageStorage, S3ImageStorage>();
 
         services.AddScoped<UploadFieldHandler>();
         services.AddScoped<SlideListQuery>();
