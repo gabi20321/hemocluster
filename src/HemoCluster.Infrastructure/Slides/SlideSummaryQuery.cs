@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data.Common;
 using Dapper;
 using HemoCluster.Application.Slides;
 using Npgsql;
@@ -66,6 +67,15 @@ public sealed class SlideSummaryQuery(NpgsqlDataSource dataSource)
         // one snapshot, so a field finishing in between cannot make counts and sizes disagree
         await using var transaction = await connection.BeginTransactionAsync(
             IsolationLevel.RepeatableRead, cancellationToken);
+
+        return await LoadAsync(transaction, slideId, cancellationToken);
+    }
+
+    /// <summary>The transaction must be a snapshot.</summary>
+    internal static async Task<SlideSummaryResponse?> LoadAsync(
+        DbTransaction transaction, Guid slideId, CancellationToken cancellationToken)
+    {
+        var connection = transaction.Connection!;
 
         CommandDefinition Command(string sql) => new(
             sql, new { slideId, nonWhiteClasses = NonWhiteClasses }, transaction, cancellationToken: cancellationToken);

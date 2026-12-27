@@ -26,3 +26,13 @@ test('starts on the newest slide with open matches of the same class', async () 
   assert.equal(await findStartSlide(slides.slice(0, 4)), 'signed', 'falls back to the newest slide');
   assert.equal(await findStartSlide([]), undefined);
 });
+
+test('stops asking as soon as the login has ended', async () => {
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    return Response.json({ status: 401 }, { status: 401 });
+  }) as typeof fetch;
+  await assert.rejects(findStartSlide([slide('a'), slide('b'), slide('c')]));
+  assert.equal(requests, 1);
+});

@@ -25,7 +25,11 @@ public sealed class SlideStatusQuery(HemoClusterDbContext db)
                 field.Id, job.Id, job.Status, job.Attempts, field.QualityScore, job.ErrorMessage))
             .ToListAsync(cancellationToken);
 
+        var signOff = await db.SignOffs.AsNoTracking()
+            .SingleOrDefaultAsync(signOff => signOff.SlideId == slideId, cancellationToken);
+
         return new SlideStatusResponse(
-            slide.Id, slide.ExternalSampleId, slide.Status, slide.CreatedAt, slide.UpdatedAt, fields);
+            slide.Id, slide.ExternalSampleId, slide.Status, slide.CreatedAt, slide.UpdatedAt,
+            signOff?.SignedBy, signOff?.SignedAt, fields);
     }
 }

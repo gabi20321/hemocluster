@@ -206,7 +206,7 @@ export function Viewer(props: Props) {
           onPointerCancel={() => (drag.current = null)}
         />
         {image === null ? (
-          <p className="stage-message" role="alert">The image for this field is missing or unreadable.</p>
+          <p className="stage-message" role="alert">The image for this field could not be loaded. {message}</p>
         ) : image === undefined ? (
           <p className="stage-message">Loading image</p>
         ) : (

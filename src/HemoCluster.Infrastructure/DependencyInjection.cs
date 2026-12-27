@@ -6,6 +6,7 @@ using HemoCluster.Infrastructure.Metrics;
 using HemoCluster.Infrastructure.Persistence;
 using HemoCluster.Infrastructure.Slides;
 using HemoCluster.Infrastructure.Storage;
+using HemoCluster.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,11 +43,16 @@ public static class DependencyInjection
         services.AddScoped<SlideListQuery>();
         services.AddScoped<SlideStatusQuery>();
         services.AddScoped<SlideSummaryQuery>();
+        services.AddScoped<SlideIntegrityQuery>();
+        services.AddScoped<SignOffSlideHandler>();
+        services.AddScoped<SlideReportQuery>();
+        services.AddScoped<TrainingCellsQuery>();
         services.AddScoped<SimilarCellsQuery>();
         services.AddScoped<FieldCellsQuery>();
         services.AddScoped<FieldImageQuery>();
         services.AddScoped<BatchReclassifyHandler>();
         services.AddScoped<ModelMetricsQuery>();
+        services.AddScoped<UserStore>();
         services.AddSingleton<ExpiredLeaseReclaimer>();
 
         return services;

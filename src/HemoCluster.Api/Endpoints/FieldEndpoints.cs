@@ -1,3 +1,4 @@
+using HemoCluster.Api.Auth;
 using HemoCluster.Application.Fields;
 using HemoCluster.Domain.Slides;
 using HemoCluster.Infrastructure.Fields;
@@ -14,11 +15,15 @@ internal static class FieldEndpoints
     {
         routes.MapPost("/api/v1/fields", UploadAsync)
             .WithName("UploadField")
-            // no cookie authentication, so there is no session for a forged form to abuse
+            .RequireAuthorization(AuthSetup.ReviewerPolicy)
+            .RequireRateLimiting(RateLimits.Upload)
+            // UseSameOriginChanges already refuses forged forms
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(FieldUploadValidator.MaxFileBytes + MultipartOverheadBytes))
             .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         routes.MapGet("/api/v1/fields/{id:guid}/cells", GetCellsAsync)
             .WithName("GetFieldCells")

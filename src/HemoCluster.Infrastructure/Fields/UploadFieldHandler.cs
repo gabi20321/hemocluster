@@ -26,9 +26,19 @@ public sealed class UploadFieldHandler(
 
         // answers most retries without storing the image again
         var known = await FindUploadedAsync(command, contentSha256, cancellationToken);
-        if (known is { JobStatus: not JobStatus.DeadLetter })
+        if (known is not null)
         {
-            return known.ToResult();
+            // the content is the same, so this repairs the field without changing it
+            if (!await storage.ExistsAsync(known.StorageKey, cancellationToken))
+            {
+                await storage.SaveAsync(known.StorageKey, command.Content, cancellationToken);
+                logger.LogWarning("Restored missing image {StorageKey} from a repeated upload", known.StorageKey);
+            }
+
+            if (!known.NeedsNewJob)
+            {
+                return known.ToResult();
+            }
         }
 
         var fieldId = Guid.CreateVersion7();
@@ -49,7 +59,7 @@ public sealed class UploadFieldHandler(
 
             // look again under the slide lock, since a simultaneous upload may have finished first
             var existing = await FindUploadedAsync(command, contentSha256, cancellationToken);
-            if (existing is { JobStatus: not JobStatus.DeadLetter })
+            if (existing is { NeedsNewJob: false })
             {
                 await transaction.RollbackAsync(CancellationToken.None);
                 await DeleteUnusedAsync(storageKey);
@@ -95,7 +105,7 @@ public sealed class UploadFieldHandler(
              && field.UmPerPixel == command.UmPerPixel
          // a field can have several jobs, and the last one is current
          orderby job.CreatedAt descending, job.Id descending
-         select new UploadedField(slide.Id, field.Id, job.Id, job.Status))
+         select new UploadedField(slide.Id, field.Id, job.Id, field.StorageKey, job.Status, job.ErrorMessage))
         .FirstOrDefaultAsync(cancellationToken);
 
     // the upsert resolves concurrent first uploads and locks the row, so status changes cannot interleave
@@ -126,8 +136,17 @@ public sealed class UploadFieldHandler(
         }
     }
 
-    private sealed record UploadedField(Guid SlideId, Guid FieldId, Guid JobId, JobStatus JobStatus)
+    private sealed record UploadedField(
+        Guid SlideId, Guid FieldId, Guid JobId, string StorageKey, JobStatus JobStatus, string? ErrorMessage)
     {
+        // set by image_loader.py in the worker
+        private const string MissingImageError = "image file is missing";
+
+        // other failures would only repeat, because the image is still the same
+        public bool NeedsNewJob =>
+            JobStatus == JobStatus.DeadLetter
+            || (JobStatus == JobStatus.Failed && ErrorMessage == MissingImageError);
+
         public UploadFieldResult ToResult() => new(SlideId, FieldId, JobId, AlreadyUploaded: true);
     }
 }

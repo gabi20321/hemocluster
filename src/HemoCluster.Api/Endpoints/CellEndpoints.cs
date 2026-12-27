@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using HemoCluster.Api.Auth;
 using HemoCluster.Application.Cells;
 using HemoCluster.Domain.Cells;
 using HemoCluster.Domain.Slides;
@@ -14,15 +16,19 @@ internal static class CellEndpoints
     {
         routes.MapGet("/api/v1/cells/{id:guid}/similar", GetSimilarAsync)
             .WithName("GetSimilarCells")
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .RequireRateLimiting(RateLimits.Similar)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         routes.MapPost("/api/v1/cells/batch-reclassify", BatchReclassifyAsync)
             .WithName("BatchReclassifyCells")
+            .RequireAuthorization(AuthSetup.ReviewerPolicy)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         routes.MapPost("/api/v1/cells/batch-reclassify/{batchId:guid}/undo", UndoBatchAsync)
             .WithName("UndoBatchReclassify")
+            .RequireAuthorization(AuthSetup.ReviewerPolicy)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
@@ -30,6 +36,7 @@ internal static class CellEndpoints
     private static async Task<Results<Ok<BatchReclassifyResult>, ValidationProblem, ProblemHttpResult>>
         BatchReclassifyAsync(
             BatchReclassifyRequest request,
+            ClaimsPrincipal user,
             BatchReclassifyHandler handler,
             CancellationToken cancellationToken)
     {
@@ -39,9 +46,8 @@ internal static class CellEndpoints
             return TypedResults.ValidationProblem(errors);
         }
 
-        // shortcut: reviewedBy is whatever the client sends, take it from the token once jwt auth exists
         var command = new BatchReclassifyCommand(
-            [.. request.Cells!.Select(cell => cell!)], request.NewClass!, request.ReviewedBy!.Trim());
+            [.. request.Cells!.Select(cell => cell!)], request.NewClass!, user.ToActor());
 
         try
         {
@@ -64,6 +70,7 @@ internal static class CellEndpoints
     private static async Task<Results<Ok<BatchUndoResult>, ValidationProblem, ProblemHttpResult>> UndoBatchAsync(
         Guid batchId,
         BatchUndoRequest request,
+        ClaimsPrincipal user,
         BatchReclassifyHandler handler,
         CancellationToken cancellationToken)
     {
@@ -74,7 +81,7 @@ internal static class CellEndpoints
         }
 
         var command = new BatchUndoCommand(
-            batchId, [.. request.Cells!.Select(cell => cell!)], request.ReviewedBy!.Trim());
+            batchId, [.. request.Cells!.Select(cell => cell!)], user.ToActor());
 
         try
         {

@@ -1,15 +1,27 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using HemoCluster.Api;
+using HemoCluster.Api.Auth;
 using HemoCluster.Api.Background;
 using HemoCluster.Api.Endpoints;
+using HemoCluster.Application.Storage;
 using HemoCluster.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    if (context.Exception is StorageUnavailableException unavailable)
+    {
+        context.ProblemDetails.Detail = unavailable.Message;
+        context.ProblemDetails.Extensions["code"] = "STORAGE_UNAVAILABLE";
+    }
+});
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<LeaseReclaimService>();
+builder.Services.AddLogin();
+builder.Services.AddRateLimits();
 
 // expose the same status names as the database, so api clients and sql never disagree
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -17,12 +29,20 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+if (UserCommands.Handles(args))
+{
+    return await UserCommands.RunAsync(app.Services, args);
+}
+
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // keep malformed or oversized requests as 4xx instead of reporting them as server errors
-    StatusCodeSelector = exception => exception is BadHttpRequestException badRequest
-        ? badRequest.StatusCode
-        : StatusCodes.Status500InternalServerError
+    StatusCodeSelector = exception => exception switch
+    {
+        BadHttpRequestException badRequest => badRequest.StatusCode,
+        StorageUnavailableException => StatusCodes.Status503ServiceUnavailable,
+        _ => StatusCodes.Status500InternalServerError
+    }
 });
 app.UseStatusCodePages();
 
@@ -32,10 +52,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseSameOriginChanges();
+app.UseAuthentication();
+app.UseAuthorization();
+// after the login, because most limits count per user
+app.UseRateLimiter();
 
+app.MapAuthEndpoints();
+app.MapUserEndpoints();
 app.MapFieldEndpoints();
 app.MapSlideEndpoints();
+app.MapExportEndpoints();
 app.MapCellEndpoints();
 app.MapMetricsEndpoints();
 
 app.Run();
+return 0;

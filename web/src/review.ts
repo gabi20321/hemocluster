@@ -1,11 +1,5 @@
 import type { FieldJobStatus } from './api.ts';
 
-/** Same rule as BatchReclassifyValidator in the api. */
-export const isReviewerValid = (name: string) => {
-  const trimmed = name.trim();
-  return trimmed.length >= 2 && trimmed.length <= 128 && !/\p{Cc}/u.test(trimmed);
-};
-
 /** "3 cells on 2 slides"; a single cell needs no slide count. */
 export const scopeText = (cells: number, slides: number) =>
   cells === 1 ? '1 cell' : `${cells} cells on ${slides} ${slides === 1 ? 'slide' : 'slides'}`;

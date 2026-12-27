@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { FieldCell, SimilarCell, SlideSummary } from './api.ts';
 import { classSign, REVIEWABLE } from './classes.ts';
 import { cropAround } from './geometry.ts';
 import { useImage } from './images.ts';
-import { isReviewerValid } from './review.ts';
 
 const number = (value: number | null, digits: number, unit = '') =>
   value === null ? 'Not enough cells' : `${value.toFixed(digits)}${unit}`;
@@ -13,10 +12,13 @@ export const signStyle = (cellClass: string) => {
   return { '--sign': color, '--sign-ink': ink } as CSSProperties;
 };
 
-export function Hemogram({ summary, error }: { summary?: SlideSummary; error?: string }) {
+export function Hemogram({ summary, error, children }: { summary?: SlideSummary; error?: string; children?: ReactNode }) {
   return (
     <section className="hemogram">
-      <h2>Hemogram</h2>
+      <div className="heading-row">
+        <h2>Hemogram</h2>
+        {children}
+      </div>
       {error && <p role="alert" className="form-error">{error}</p>}
       {!summary && !error && <p className="quiet">Loading counts</p>}
       {summary?.totalCells === 0 && <p className="quiet">No cells counted on this slide.</p>}
@@ -216,23 +218,12 @@ interface ReclassifyProps {
   locked: boolean;
   notice: { kind: 'success' | 'error'; text: string } | null;
   onClass: (cellClass: string) => void;
-  onReviewer: (reviewer: string) => void;
   onApply: () => void;
   onUndo?: () => void;
 }
 
 export function ReclassifyForm(props: ReclassifyProps) {
   const { scope, newClass, reviewer, saving, loading, locked, notice } = props;
-  const reviewerValid = isReviewerValid(reviewer);
-  // a name is not wrong while it is still being typed
-  const [reviewerLeft, setReviewerLeft] = useState(false);
-  const missing = [
-    !newClass && 'choose a new class',
-    // the length only fits on the hint's single line once the class is chosen
-    !reviewerValid && `enter a reviewer name${newClass ? ' of at least 2 characters' : ''}`,
-  ]
-    .filter(Boolean)
-    .join(' and ');
 
   // the button that was pressed is gone or disabled after a save, which would send keyboard users back to the page start
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -270,34 +261,29 @@ export function ReclassifyForm(props: ReclassifyProps) {
           <div className="controls">
             <label>
               New class
-              <select value={newClass} required disabled={saving} onChange={(event) => props.onClass(event.target.value)}>
+              <select
+                value={newClass}
+                required
+                disabled={saving}
+                aria-describedby="reclassify-hint"
+                onChange={(event) => props.onClass(event.target.value)}
+              >
                 <option value="">Choose a class</option>
                 {Object.entries(REVIEWABLE).map(([value, { name }]) => (
                   <option key={value} value={value}>{name}</option>
                 ))}
               </select>
             </label>
-            <label>
-              Reviewer
-              <input
-                value={reviewer}
-                required
-                readOnly={saving}
-                aria-invalid={reviewerLeft && reviewer !== '' && !reviewerValid}
-                aria-describedby="reclassify-hint"
-                maxLength={128}
-                autoComplete="name"
-                onFocus={() => setReviewerLeft(false)}
-                onBlur={() => setReviewerLeft(true)}
-                onChange={(event) => props.onReviewer(event.target.value)}
-              />
-            </label>
+            <p className="reviewer">
+              Reviewing as
+              <span title={reviewer}>{reviewer}</span>
+            </p>
           </div>
-          <button type="submit" className="primary" disabled={saving || loading || missing !== ''}>
+          <button type="submit" className="primary" disabled={saving || loading || !newClass}>
             {saving ? 'Updating cells' : `Reclassify ${scope}`}
           </button>
           <p id="reclassify-hint" className="quiet">
-            {missing && `${missing[0]!.toUpperCase()}${missing.slice(1)}.`}
+            {!newClass && 'Choose a new class.'}
           </p>
         </>
       )}

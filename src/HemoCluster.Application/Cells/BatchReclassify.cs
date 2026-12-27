@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using HemoCluster.Domain.Users;
 
 namespace HemoCluster.Application.Cells;
 
@@ -10,7 +11,7 @@ public sealed record CellVersion(
 public sealed record BatchReclassifyCommand(
     IReadOnlyList<CellVersion> Cells,
     string NewClass,
-    string ReviewedBy);
+    Actor Reviewer);
 
 public sealed record BatchReclassifyResult(Guid BatchId, string NewClass, IReadOnlyList<CellVersion> Cells);
 
@@ -18,6 +19,6 @@ public sealed record BatchReclassifyResult(Guid BatchId, string NewClass, IReadO
 public sealed record BatchUndoCommand(
     Guid BatchId,
     IReadOnlyList<CellVersion> Cells,
-    string ReviewedBy);
+    Actor Reviewer);
 
 public sealed record BatchUndoResult(Guid BatchId, Guid UndoneBatchId, IReadOnlyList<CellVersion> Cells);
