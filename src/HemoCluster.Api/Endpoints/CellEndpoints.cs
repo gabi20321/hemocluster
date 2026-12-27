@@ -16,18 +16,21 @@ internal static class CellEndpoints
     {
         routes.MapGet("/api/v1/cells/{id:guid}/similar", GetSimilarAsync)
             .WithName("GetSimilarCells")
+            .Measure("similar_cells")
             .RequireRateLimiting(RateLimits.Similar)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         routes.MapPost("/api/v1/cells/batch-reclassify", BatchReclassifyAsync)
             .WithName("BatchReclassifyCells")
+            .Measure("reclassify")
             .RequireAuthorization(AuthSetup.ReviewerPolicy)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         routes.MapPost("/api/v1/cells/batch-reclassify/{batchId:guid}/undo", UndoBatchAsync)
             .WithName("UndoBatchReclassify")
+            .Measure("undo")
             .RequireAuthorization(AuthSetup.ReviewerPolicy)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

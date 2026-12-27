@@ -11,4 +11,7 @@ public interface IImageStorage
     Task<bool> ExistsAsync(string storageKey, CancellationToken cancellationToken);
 
     Task DeleteAsync(string storageKey, CancellationToken cancellationToken);
+
+    /// <summary>Also fails when the bucket is missing or the login is refused.</summary>
+    Task EnsureReachableAsync(CancellationToken cancellationToken);
 }

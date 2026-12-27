@@ -22,6 +22,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<LeaseReclaimService>();
 builder.Services.AddLogin();
 builder.Services.AddRateLimits();
+builder.Services.AddHealth();
+builder.Services.AddTelemetry(builder.Configuration);
 
 // expose the same status names as the database, so api clients and sql never disagree
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -58,6 +60,7 @@ app.UseAuthorization();
 // after the login, because most limits count per user
 app.UseRateLimiter();
 
+app.MapHealth();
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
 app.MapFieldEndpoints();

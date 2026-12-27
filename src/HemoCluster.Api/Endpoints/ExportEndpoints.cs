@@ -18,6 +18,7 @@ internal static class ExportEndpoints
     {
         routes.MapGet("/api/v1/slides/{id:guid}/report.pdf", GetReportAsync)
             .WithName("GetSlideReport")
+            .Measure("pdf_report")
             .RequireAuthorization(AuthSetup.ReviewerPolicy)
             .RequireRateLimiting(RateLimits.Export)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -25,6 +26,7 @@ internal static class ExportEndpoints
 
         routes.MapGet("/api/v1/exports/active-learning", GetTrainingCells)
             .WithName("ExportTrainingCells")
+            .Measure("training_export")
             .RequireAuthorization(AuthSetup.ReviewerPolicy)
             .RequireRateLimiting(RateLimits.Export)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);

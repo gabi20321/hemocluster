@@ -29,10 +29,12 @@ internal static class SlideEndpoints
 
         routes.MapGet("/api/v1/slides/{id:guid}/integrity", GetIntegrityAsync)
             .WithName("GetSlideIntegrity")
+            .Measure("integrity_check")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         routes.MapPost("/api/v1/slides/{id:guid}/sign-off", SignOffAsync)
             .WithName("SignOffSlide")
+            .Measure("sign_off")
             .RequireAuthorization(AuthSetup.AdminPolicy)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

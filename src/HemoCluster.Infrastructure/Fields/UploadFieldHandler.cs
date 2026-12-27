@@ -26,6 +26,7 @@ public sealed class UploadFieldHandler(
 
         // answers most retries without storing the image again
         var known = await FindUploadedAsync(command, contentSha256, cancellationToken);
+        var imageRestored = false;
         if (known is not null)
         {
             // the content is the same, so this repairs the field without changing it
@@ -33,11 +34,12 @@ public sealed class UploadFieldHandler(
             {
                 await storage.SaveAsync(known.StorageKey, command.Content, cancellationToken);
                 logger.LogWarning("Restored missing image {StorageKey} from a repeated upload", known.StorageKey);
+                imageRestored = true;
             }
 
             if (!known.NeedsNewJob)
             {
-                return known.ToResult();
+                return known.ToResult() with { ImageRestored = imageRestored };
             }
         }
 
@@ -86,7 +88,10 @@ public sealed class UploadFieldHandler(
                 await DeleteUnusedAsync(storageKey);
             }
 
-            return new UploadFieldResult(slide.Id, job.FieldId, job.Id, AlreadyUploaded: false);
+            return new UploadFieldResult(slide.Id, job.FieldId, job.Id, AlreadyUploaded: false)
+            {
+                ImageRestored = imageRestored
+            };
         }
         catch when (!mustKeepImage)
         {
