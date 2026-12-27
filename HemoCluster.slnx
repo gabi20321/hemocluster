@@ -5,4 +5,7 @@
     <Project Path="src/HemoCluster.Domain/HemoCluster.Domain.csproj" />
     <Project Path="src/HemoCluster.Infrastructure/HemoCluster.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HemoCluster.IntegrationTests/HemoCluster.IntegrationTests.csproj" />
+  </Folder>
 </Solution>

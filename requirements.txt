@@ -1,14 +1,6 @@
 --extra-index-url https://download.pytorch.org/whl/cu126
 
-# cv worker
-boto3==1.45.8
-numpy==2.5.5
-onnxruntime==1.32.0
-opencv-python-headless==5.1.0.95
-pgvector==0.5.1
-psycopg[binary]==3.3.11
-python-dotenv==1.2.5
-tzdata==2026.6
+-r workers/cv-worker/requirements.txt
 
 # detector training
 onnx==1.24.0

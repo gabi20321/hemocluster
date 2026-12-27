@@ -73,6 +73,11 @@ public sealed class S3ImageStorage(IOptions<ImageStorageOptions> options) : IIma
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) =>
         CallAsync(() => _client.DeleteObjectAsync(_bucket, storageKey, cancellationToken), cancellationToken);
 
+    public Task EnsureReachableAsync(CancellationToken cancellationToken) =>
+        CallAsync(
+            () => _client.HeadBucketAsync(new HeadBucketRequest { BucketName = _bucket }, cancellationToken),
+            cancellationToken);
+
     public void Dispose() => _client.Dispose();
 
     private static async Task<T> CallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
@@ -83,7 +88,7 @@ public sealed class S3ImageStorage(IOptions<ImageStorageOptions> options) : IIma
         }
         // no status code means that no answer arrived at all
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested
-            && exception is HttpRequestException or TimeoutException or OperationCanceledException
+            && exception is HttpRequestException or HttpIOException or TimeoutException or OperationCanceledException
                 or AmazonServiceException { StatusCode: 0 or >= HttpStatusCode.InternalServerError })
         {
             throw new StorageUnavailableException(exception);

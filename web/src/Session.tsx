@@ -7,6 +7,7 @@ export function Session() {
   // undefined while it is not known yet
   const [user, setUser] = useState<User | null>();
   const [message, setMessage] = useState('');
+  const [outage, setOutage] = useState('');
   const loggedIn = useRef(false);
 
   const enter = useCallback((next: User) => {
@@ -21,18 +22,36 @@ export function Session() {
   }, []);
 
   useEffect(() => {
-    const check = () =>
-      getSession().then(enter, (error: ApiError) => {
-        if (error.problem?.status === 401) return expire();
+    let stopped = false;
+    let retry = 0;
+    const check = async () => {
+      clearTimeout(retry);
+      try {
+        const next = await getSession();
+        if (stopped) return;
+        setOutage('');
+        enter(next);
+      } catch (failure) {
+        if (stopped) return;
+        const error = failure as ApiError;
+        if (error.problem?.status === 401) {
+          setOutage('');
+          return expire();
+        }
         // a short outage must not close a workspace that is already open
-        setMessage(error.message);
+        setOutage(error.message);
         setUser((old) => old ?? null);
-      });
-    check();
+        // the api may only be restarting, so the message goes away by itself
+        retry = setTimeout(check, 3000);
+      }
+    };
+    void check();
     // another tab may have logged in as someone else, and the page must name the person the api records
     window.addEventListener('focus', check);
     const stopListening = onSessionExpired(expire);
     return () => {
+      stopped = true;
+      clearTimeout(retry);
       window.removeEventListener('focus', check);
       stopListening();
     };
@@ -52,7 +71,7 @@ export function Session() {
   return (
     <main className="login">
       <h1>HemoCluster</h1>
-      {user === undefined ? <p className="quiet">One moment</p> : <AccountForm message={message} onEnter={enter} />}
+      {user === undefined ? <p className="quiet">One moment</p> : <AccountForm message={outage || message} onEnter={enter} />}
     </main>
   );
 }

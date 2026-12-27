@@ -71,6 +71,15 @@ services:
           *) mc admin policy attach store hemocluster-app --user "$$S3_ACCESS_KEY" ;;
         esac
 
+  # optional viewer for traces and metrics: docker compose --profile observability up -d
+  # it keeps no data after it is removed, and it has no login, so it stays on this computer
+  observability:
+    image: grafana/otel-lgtm:0.44.0
+    profiles: ["observability"]
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4317:4317"
+
 volumes:
   pgdata:
   miniodata:

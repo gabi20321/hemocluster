@@ -15,6 +15,7 @@ internal static class FieldEndpoints
     {
         routes.MapPost("/api/v1/fields", UploadAsync)
             .WithName("UploadField")
+            .Measure("upload")
             .RequireAuthorization(AuthSetup.ReviewerPolicy)
             .RequireRateLimiting(RateLimits.Upload)
             // UseSameOriginChanges already refuses forged forms

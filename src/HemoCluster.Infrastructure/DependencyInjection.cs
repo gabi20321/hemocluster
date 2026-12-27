@@ -32,7 +32,8 @@ public static class DependencyInjection
         };
 
         // ef core and dapper share one connection pool
-        services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        // named, because the default name is the connection string and telemetry includes the name
+        services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString) { Name = "hemocluster" }.Build());
         services.AddDbContext<HemoClusterDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
 

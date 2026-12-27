@@ -1,0 +1,606 @@
+{
+  "measured_at": "2026-12-27T21:38:16+00:00",
+  "environment": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "cpu_threads": 12,
+    "memory_gb": 7.6,
+    "postgres": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "pgvector": "1.0.0",
+    "shared_buffers": "128MB",
+    "round_trip_ms": 0.98
+  },
+  "app": {
+    "dimensions": 512,
+    "index_name": "idx_cells_embedding_hnsw",
+    "index_method": "hnsw (embedding vector_cosine_ops)",
+    "m": 16,
+    "ef_construction": 64
+  },
+  "options": {
+    "queries": 200,
+    "repeats": 5,
+    "seed": 7
+  },
+  "synthetic": [
+    {
+      "vectors": 10000,
+      "queries": 200,
+      "table_bytes": 29589504,
+      "index_bytes": 27320320,
+      "index_build_seconds": 3.0,
+      "exact_plan": "Sort\n  Sort Key: ((nearest.distance + '0'::double precision))\n  CTE nearest\n    ->  Limit\n          InitPlan 1\n            ->  Index Scan using cells_pkey on cells\n                  Index Cond: (id = '9f987d29-3797-2298-d259-4d3e6feb16c1'::uuid)\n          ->  Sort\n                Sort Key: ((cells_1.embedding <=> (InitPlan 1).col1))\n                ->  Seq Scan on cells cells_1\n                      Filter: ((id <> '9f987d29-3797-2298-d259-4d3e6feb16c1'::uuid) AND (model_version = 'synthetic-benchmark'::text))\n  ->  CTE Scan on nearest\n        Filter: (distance IS NOT NULL)",
+      "exact": [
+        {
+          "limit": 10,
+          "p50": 45.26,
+          "p95": 72.69,
+          "p99": 88.55,
+          "searches": 200
+        },
+        {
+          "limit": 24,
+          "p50": 47.8,
+          "p95": 82.13,
+          "p99": 115.56,
+          "searches": 200
+        }
+      ],
+      "hnsw": [
+        {
+          "ef_search": 20,
+          "limit": 10,
+          "p50": 2.93,
+          "p95": 7.15,
+          "p99": 9.52,
+          "searches": 1000,
+          "recall": 0.999,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 20,
+          "limit": 24,
+          "p50": 3.98,
+          "p95": 9.2,
+          "p99": 13.07,
+          "searches": 1000,
+          "recall": 0.9994,
+          "worst_recall": 0.9583,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 40,
+          "limit": 10,
+          "p50": 3.24,
+          "p95": 7.85,
+          "p99": 10.44,
+          "searches": 1000,
+          "recall": 0.9995,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 40,
+          "limit": 24,
+          "p50": 3.34,
+          "p95": 6.16,
+          "p99": 8.41,
+          "searches": 1000,
+          "recall": 0.9994,
+          "worst_recall": 0.9583,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 80,
+          "limit": 10,
+          "p50": 4.33,
+          "p95": 10.34,
+          "p99": 13.06,
+          "searches": 1000,
+          "recall": 0.9995,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 80,
+          "limit": 24,
+          "p50": 5.17,
+          "p95": 10.06,
+          "p99": 13.02,
+          "searches": 1000,
+          "recall": 0.9998,
+          "worst_recall": 0.9583,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 160,
+          "limit": 10,
+          "p50": 4.71,
+          "p95": 7.49,
+          "p99": 8.72,
+          "searches": 1000,
+          "recall": 0.9995,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 160,
+          "limit": 24,
+          "p50": 4.48,
+          "p95": 7.16,
+          "p99": 9.03,
+          "searches": 1000,
+          "recall": 0.9998,
+          "worst_recall": 0.9583,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 320,
+          "limit": 10,
+          "p50": 6.7,
+          "p95": 13.93,
+          "p99": 16.67,
+          "searches": 1000,
+          "recall": 0.9995,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 320,
+          "limit": 24,
+          "p50": 6.65,
+          "p95": 11.61,
+          "p99": 14.33,
+          "searches": 1000,
+          "recall": 0.9998,
+          "worst_recall": 0.9583,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        }
+      ]
+    },
+    {
+      "vectors": 50000,
+      "queries": 200,
+      "table_bytes": 147611648,
+      "index_bytes": 136544256,
+      "index_build_seconds": 55.7,
+      "exact_plan": "Sort\n  Sort Key: ((nearest.distance + '0'::double precision))\n  CTE nearest\n    ->  Limit\n          InitPlan 1\n            ->  Index Scan using cells_pkey on cells\n                  Index Cond: (id = '7192e28c-7de3-218a-94da-bbc025d5f72c'::uuid)\n          ->  Sort\n                Sort Key: ((cells_1.embedding <=> (InitPlan 1).col1))\n                ->  Seq Scan on cells cells_1\n                      Filter: ((id <> '7192e28c-7de3-218a-94da-bbc025d5f72c'::uuid) AND (model_version = 'synthetic-benchmark'::text))\n  ->  CTE Scan on nearest\n        Filter: (distance IS NOT NULL)",
+      "exact": [
+        {
+          "limit": 10,
+          "p50": 453.76,
+          "p95": 793.55,
+          "p99": 858.92,
+          "searches": 200
+        },
+        {
+          "limit": 24,
+          "p50": 541.5,
+          "p95": 840.66,
+          "p99": 954.98,
+          "searches": 200
+        }
+      ],
+      "hnsw": [
+        {
+          "ef_search": 20,
+          "limit": 10,
+          "p50": 4.68,
+          "p95": 8.59,
+          "p99": 11.62,
+          "searches": 1000,
+          "recall": 0.992,
+          "worst_recall": 0.8,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 20,
+          "limit": 24,
+          "p50": 5.88,
+          "p95": 10.71,
+          "p99": 14.33,
+          "searches": 1000,
+          "recall": 0.9933,
+          "worst_recall": 0.9167,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 40,
+          "limit": 10,
+          "p50": 5.43,
+          "p95": 11.54,
+          "p99": 13.94,
+          "searches": 1000,
+          "recall": 0.9935,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 40,
+          "limit": 24,
+          "p50": 5.38,
+          "p95": 8.45,
+          "p99": 10.58,
+          "searches": 1000,
+          "recall": 0.9933,
+          "worst_recall": 0.9167,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 80,
+          "limit": 10,
+          "p50": 6.05,
+          "p95": 9.9,
+          "p99": 12.57,
+          "searches": 1000,
+          "recall": 0.995,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 80,
+          "limit": 24,
+          "p50": 7.28,
+          "p95": 12.77,
+          "p99": 15.81,
+          "searches": 1000,
+          "recall": 0.9956,
+          "worst_recall": 0.9167,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 160,
+          "limit": 10,
+          "p50": 9.65,
+          "p95": 17.2,
+          "p99": 20.93,
+          "searches": 1000,
+          "recall": 0.9955,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 160,
+          "limit": 24,
+          "p50": 9.96,
+          "p95": 17.05,
+          "p99": 19.82,
+          "searches": 1000,
+          "recall": 0.9967,
+          "worst_recall": 0.9583,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 320,
+          "limit": 10,
+          "p50": 11.57,
+          "p95": 21.07,
+          "p99": 28.27,
+          "searches": 1000,
+          "recall": 0.9955,
+          "worst_recall": 0.9,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        },
+        {
+          "ef_search": 320,
+          "limit": 24,
+          "p50": 9.38,
+          "p95": 17.26,
+          "p99": 21.45,
+          "searches": 1000,
+          "recall": 0.9971,
+          "worst_recall": 0.9583,
+          "missed_completely": 0,
+          "chosen_by_postgres": true
+        }
+      ]
+    }
+  ],
+  "real": [
+    {
+      "model_version": "baseline-lab-hist-v1",
+      "vectors": 205,
+      "queries": 200,
+      "exact": [
+        {
+          "limit": 10,
+          "p50": 2.69,
+          "p95": 4.84,
+          "p99": 6.08,
+          "searches": 200
+        },
+        {
+          "limit": 24,
+          "p50": 2.85,
+          "p95": 4.13,
+          "p99": 4.99,
+          "searches": 200
+        }
+      ],
+      "hnsw": [
+        {
+          "ef_search": 20,
+          "limit": 10,
+          "p50": 1.82,
+          "p95": 3.24,
+          "p99": 3.66,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 20,
+          "limit": 24,
+          "p50": 2.63,
+          "p95": 3.96,
+          "p99": 4.64,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 40,
+          "limit": 10,
+          "p50": 2.39,
+          "p95": 3.85,
+          "p99": 4.39,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 40,
+          "limit": 24,
+          "p50": 1.7,
+          "p95": 2.51,
+          "p99": 3.54,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 80,
+          "limit": 10,
+          "p50": 1.63,
+          "p95": 2.57,
+          "p99": 3.23,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 80,
+          "limit": 24,
+          "p50": 1.9,
+          "p95": 4.21,
+          "p99": 5.59,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 160,
+          "limit": 10,
+          "p50": 1.7,
+          "p95": 2.86,
+          "p99": 10.37,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 160,
+          "limit": 24,
+          "p50": 2.07,
+          "p95": 3.51,
+          "p99": 4.34,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 320,
+          "limit": 10,
+          "p50": 2.31,
+          "p95": 4.71,
+          "p99": 8.15,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 320,
+          "limit": 24,
+          "p50": 1.98,
+          "p95": 3.16,
+          "p99": 4.59,
+          "searches": 200,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        }
+      ]
+    },
+    {
+      "model_version": "detector-v1+resnet18-pbc-v1",
+      "vectors": 43,
+      "queries": 43,
+      "exact": [
+        {
+          "limit": 10,
+          "p50": 1.71,
+          "p95": 3.1,
+          "p99": 3.25,
+          "searches": 43
+        },
+        {
+          "limit": 24,
+          "p50": 1.86,
+          "p95": 2.92,
+          "p99": 3.35,
+          "searches": 43
+        }
+      ],
+      "hnsw": [
+        {
+          "ef_search": 20,
+          "limit": 10,
+          "p50": 1.46,
+          "p95": 2.64,
+          "p99": 2.82,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 20,
+          "limit": 24,
+          "p50": 1.53,
+          "p95": 3.61,
+          "p99": 4.81,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 40,
+          "limit": 10,
+          "p50": 1.23,
+          "p95": 1.92,
+          "p99": 1.99,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 40,
+          "limit": 24,
+          "p50": 1.71,
+          "p95": 2.31,
+          "p99": 2.82,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 80,
+          "limit": 10,
+          "p50": 1.74,
+          "p95": 2.86,
+          "p99": 3.14,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 80,
+          "limit": 24,
+          "p50": 4.17,
+          "p95": 9.53,
+          "p99": 10.29,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 160,
+          "limit": 10,
+          "p50": 1.78,
+          "p95": 2.22,
+          "p99": 2.41,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 160,
+          "limit": 24,
+          "p50": 1.65,
+          "p95": 2.87,
+          "p99": 5.31,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 320,
+          "limit": 10,
+          "p50": 2.66,
+          "p95": 4.64,
+          "p99": 5.81,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        },
+        {
+          "ef_search": 320,
+          "limit": 24,
+          "p50": 2.25,
+          "p95": 3.26,
+          "p99": 4.02,
+          "searches": 43,
+          "recall": 1.0,
+          "worst_recall": 1.0,
+          "missed_completely": 0,
+          "chosen_by_postgres": false
+        }
+      ]
+    }
+  ]
+}
