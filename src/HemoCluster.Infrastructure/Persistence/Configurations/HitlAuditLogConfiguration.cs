@@ -18,6 +18,7 @@ internal sealed class HitlAuditLogConfiguration : IEntityTypeConfiguration<HitlA
         builder.Property(log => log.NewClass).HasColumnName("new_class");
         builder.Property(log => log.ReviewedBy).HasColumnName("reviewed_by");
         builder.Property(log => log.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
+        builder.Property(log => log.RevertsBatchId).HasColumnName("reverts_batch_id");
 
         builder.HasOne<DetectedCell>().WithMany().HasForeignKey(log => log.CellId).OnDelete(DeleteBehavior.Restrict);
     }

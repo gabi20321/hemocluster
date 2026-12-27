@@ -55,7 +55,7 @@ internal static class FieldEndpoints
         }
         catch (SlideSignedOffException exception)
         {
-            return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status409Conflict);
+            return ConflictProblems.SlideSignedOff(exception);
         }
     }
 

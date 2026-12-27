@@ -73,10 +73,19 @@ CREATE TABLE IF NOT EXISTS hitl_audit_logs (
     previous_class TEXT NOT NULL,
     new_class      TEXT NOT NULL,
     reviewed_by    TEXT NOT NULL,
-    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- set only on entries written by an undo; undone entries are never changed or deleted
+    reverts_batch_id UUID
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_cell ON hitl_audit_logs (cell_id);
+
+CREATE INDEX IF NOT EXISTS idx_audit_batch ON hitl_audit_logs (batch_id);
+
+-- a batch can be undone only once
+CREATE UNIQUE INDEX IF NOT EXISTS idx_audit_reverts_once
+    ON hitl_audit_logs (reverts_batch_id, cell_id)
+    WHERE reverts_batch_id IS NOT NULL;
 
 -- only reviewed cells have a known true class, so recall ignores mistakes nobody has reviewed
 CREATE MATERIALIZED VIEW IF NOT EXISTS mv_model_metrics AS

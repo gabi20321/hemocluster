@@ -20,6 +20,11 @@ internal static class CellEndpoints
             .WithName("BatchReclassifyCells")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        routes.MapPost("/api/v1/cells/batch-reclassify/{batchId:guid}/undo", UndoBatchAsync)
+            .WithName("UndoBatchReclassify")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<Results<Ok<BatchReclassifyResult>, ValidationProblem, ProblemHttpResult>>
@@ -46,9 +51,46 @@ internal static class CellEndpoints
         {
             return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status404NotFound);
         }
-        catch (Exception exception) when (exception is StaleCellsException or SlideSignedOffException)
+        catch (StaleCellsException exception)
         {
-            return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status409Conflict);
+            return ConflictProblems.StaleCells(exception);
+        }
+        catch (SlideSignedOffException exception)
+        {
+            return ConflictProblems.SlideSignedOff(exception);
+        }
+    }
+
+    private static async Task<Results<Ok<BatchUndoResult>, ValidationProblem, ProblemHttpResult>> UndoBatchAsync(
+        Guid batchId,
+        BatchUndoRequest request,
+        BatchReclassifyHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var errors = BatchReclassifyValidator.Validate(request);
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        var command = new BatchUndoCommand(
+            batchId, [.. request.Cells!.Select(cell => cell!)], request.ReviewedBy!.Trim());
+
+        try
+        {
+            return TypedResults.Ok(await handler.UndoAsync(command, cancellationToken));
+        }
+        catch (BatchNotFoundException exception)
+        {
+            return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status404NotFound);
+        }
+        catch (StaleCellsException exception)
+        {
+            return ConflictProblems.StaleCells(exception);
+        }
+        catch (SlideSignedOffException exception)
+        {
+            return ConflictProblems.SlideSignedOff(exception);
         }
     }
 

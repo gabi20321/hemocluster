@@ -10,6 +10,9 @@ internal static class SlideEndpoints
 
     public static void MapSlideEndpoints(this IEndpointRouteBuilder routes)
     {
+        routes.MapGet("/api/v1/slides", GetRecentAsync)
+            .WithName("GetRecentSlides");
+
         routes.MapGet("/api/v1/slides/{id:guid}/status", GetStatusAsync)
             .WithName(StatusRoute)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -18,6 +21,11 @@ internal static class SlideEndpoints
             .WithName("GetSlideSummary")
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
+
+    private static async Task<Ok<IReadOnlyList<SlideListItem>>> GetRecentAsync(
+        SlideListQuery query,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await query.ExecuteAsync(cancellationToken));
 
     private static async Task<Results<Ok<SlideStatusResponse>, ProblemHttpResult>> GetStatusAsync(
         Guid id,

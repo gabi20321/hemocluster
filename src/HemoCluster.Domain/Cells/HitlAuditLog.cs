@@ -4,7 +4,8 @@ public sealed class HitlAuditLog
 {
     private HitlAuditLog() { }
 
-    internal HitlAuditLog(Guid batchId, Guid cellId, string previousClass, string newClass, string reviewedBy)
+    internal HitlAuditLog(Guid batchId, Guid cellId, string previousClass, string newClass, string reviewedBy,
+        Guid? revertsBatchId = null)
     {
         Id = Guid.CreateVersion7();
         BatchId = batchId;
@@ -12,6 +13,7 @@ public sealed class HitlAuditLog
         PreviousClass = previousClass;
         NewClass = newClass;
         ReviewedBy = reviewedBy;
+        RevertsBatchId = revertsBatchId;
     }
 
     public Guid Id { get; private set; }
@@ -21,4 +23,5 @@ public sealed class HitlAuditLog
     public string NewClass { get; private set; } = null!;
     public string ReviewedBy { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
+    public Guid? RevertsBatchId { get; private set; }
 }
