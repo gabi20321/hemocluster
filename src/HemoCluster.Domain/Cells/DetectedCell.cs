@@ -15,4 +15,14 @@ public sealed class DetectedCell
         FinalClass = newClass;
         return audit;
     }
+
+    /// <summary>Restores the state before <paramref name="entry"/>, which must be the latest review of this cell.</summary>
+    public HitlAuditLog Undo(HitlAuditLog entry, bool wasReviewedBefore, string reviewedBy, Guid batchId)
+    {
+        var audit = new HitlAuditLog(
+            batchId, Id, FinalClass ?? PredictedClass, entry.PreviousClass, reviewedBy, entry.BatchId);
+        // an unreviewed cell logs its prediction as previous class; keeping that would count it as a confirmed prediction
+        FinalClass = wasReviewedBefore ? entry.PreviousClass : null;
+        return audit;
+    }
 }

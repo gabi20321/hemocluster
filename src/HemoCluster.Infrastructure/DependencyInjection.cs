@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddSingleton<IImageStorage, LocalDiskImageStorage>();
 
         services.AddScoped<UploadFieldHandler>();
+        services.AddScoped<SlideListQuery>();
         services.AddScoped<SlideStatusQuery>();
         services.AddScoped<SlideSummaryQuery>();
         services.AddScoped<SimilarCellsQuery>();

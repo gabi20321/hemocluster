@@ -34,6 +34,8 @@ public sealed class SimilarCellsQuery(NpgsqlDataSource dataSource)
         SELECT n.id AS Id,
                n.field_id AS FieldId,
                f.slide_id AS SlideId,
+               s.external_sample_id AS ExternalSampleId,
+               s.status = 'SIGNED_OFF' AS SlideSignedOff,
                n.bbox_x AS X1,
                n.bbox_y AS Y1,
                n.bbox_x + n.bbox_w AS X2,
@@ -44,6 +46,7 @@ public sealed class SimilarCellsQuery(NpgsqlDataSource dataSource)
                n.version AS Version
         FROM nearest n
         JOIN microscope_fields f ON f.id = n.field_id
+        JOIN slides s ON s.id = f.slide_id
         WHERE n.distance IS NOT NULL
         ORDER BY n.distance + 0
         """;

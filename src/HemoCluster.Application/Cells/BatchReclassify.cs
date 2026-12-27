@@ -13,3 +13,11 @@ public sealed record BatchReclassifyCommand(
     string ReviewedBy);
 
 public sealed record BatchReclassifyResult(Guid BatchId, string NewClass, IReadOnlyList<CellVersion> Cells);
+
+// the cells are the ones the batch returned, so a batch with a cell that changed since is not undone
+public sealed record BatchUndoCommand(
+    Guid BatchId,
+    IReadOnlyList<CellVersion> Cells,
+    string ReviewedBy);
+
+public sealed record BatchUndoResult(Guid BatchId, Guid UndoneBatchId, IReadOnlyList<CellVersion> Cells);

@@ -22,6 +22,9 @@ Content-Type: image/jpeg
 --field--
 
 ###
+GET {{host}}/api/v1/slides
+
+###
 GET {{host}}/api/v1/slides/{{slideId}}/status
 
 ###
@@ -44,6 +47,15 @@ Content-Type: application/json
   "cells": [{ "id": "{{cellId}}", "version": 0 }],
   "newClass": "LYMPHOCYTE",
   "reviewedBy": "dr.example"
+}
+
+### take the batch id and cells from the batch-reclassify response
+POST {{host}}/api/v1/cells/batch-reclassify/00000000-0000-0000-0000-000000000000/undo
+Content-Type: application/json
+
+{
+  "cells": [{ "id": "00000000-0000-0000-0000-000000000000", "version": 1 }],
+  "reviewedBy": "reviewer@lab"
 }
 
 ###
