@@ -9,6 +9,21 @@ Content-Type: application/json
 
 { "username": "your-name", "password": "your-password" }
 
+### creates a viewer and logs it in
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "username": "new-name", "password": "at-least-12-characters" }
+
+### admin only
+GET {{host}}/api/v1/users
+
+### admin only; take the id from the users response
+PUT {{host}}/api/v1/users/00000000-0000-0000-0000-000000000000/role
+Content-Type: application/json
+
+{ "role": "REVIEWER" }
+
 ###
 GET {{host}}/api/v1/auth/me
 
@@ -51,6 +66,12 @@ POST {{host}}/api/v1/slides/{{slideId}}/sign-off
 Content-Type: application/json
 
 { "stateHash": "" }
+
+### reviewer or admin
+GET {{host}}/api/v1/slides/{{slideId}}/report.pdf
+
+### reviewer or admin
+GET {{host}}/api/v1/exports/active-learning?signedOffOnly=false
 
 ###
 GET {{host}}/api/v1/fields/{{fieldId}}/cells

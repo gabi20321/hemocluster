@@ -14,6 +14,27 @@ public sealed class UserStore(HemoClusterDbContext db)
             .AsNoTracking()
             .SingleOrDefaultAsync(cancellationToken);
 
+    public Task<List<User>> ListAsync(CancellationToken cancellationToken) =>
+        db.Users.AsNoTracking().OrderBy(user => user.Username.ToLower()).ToListAsync(cancellationToken);
+
+    /// <summary>Returns null when the name is taken. Unlike <see cref="SetAsync"/>, this never changes an existing user.</summary>
+    public async Task<User?> CreateAsync(
+        string username, string passwordHash, UserRole role, CancellationToken cancellationToken) =>
+        (await db.Users
+            .FromSql(
+                $"""
+                INSERT INTO users (id, username, password_hash, role)
+                VALUES ({Guid.CreateVersion7()}, {username}, {passwordHash}, {role.ToString().ToUpperInvariant()})
+                ON CONFLICT (lower(username)) DO NOTHING
+                RETURNING *
+                """)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken)).SingleOrDefault();
+
+    public async Task<bool> SetRoleAsync(Guid id, UserRole role, CancellationToken cancellationToken) =>
+        await db.Users.Where(user => user.Id == id)
+            .ExecuteUpdateAsync(update => update.SetProperty(user => user.Role, role), cancellationToken) > 0;
+
     /// <summary>Creates the user, or replaces the password and role of an existing one and enables it again.</summary>
     public Task SetAsync(string username, string passwordHash, UserRole role, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlAsync(

@@ -108,6 +108,6 @@ internal static class SlideEndpoints
         }
     }
 
-    private static ProblemHttpResult SlideNotFound(Guid id) =>
+    public static ProblemHttpResult SlideNotFound(Guid id) =>
         TypedResults.Problem($"Slide '{id}' was not found.", statusCode: StatusCodes.Status404NotFound);
 }

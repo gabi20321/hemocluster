@@ -13,9 +13,9 @@ namespace HemoCluster.Api;
 internal static class RateLimits
 {
     public const string Login = "login";
+    public const string Register = "register";
     public const string Upload = "upload";
     public const string Similar = "similar";
-    // for the pdf and csv exports
     public const string Export = "export";
 
     public static void AddRateLimits(this IServiceCollection services) => services.AddRateLimiter(options =>
@@ -24,8 +24,8 @@ internal static class RateLimits
         options.OnRejected = (context, cancellationToken) => RejectAsync(context);
 
         // shortcut: behind a reverse proxy every client has the proxy address, add forwarded headers when there is one
-        options.AddPolicy(Login, context => Bucket(
-            context.Connection.RemoteIpAddress?.ToString() ?? "", burst: 10, refill: TimeSpan.FromSeconds(6)));
+        options.AddPolicy(Login, context => Bucket(Address(context), burst: 10, refill: TimeSpan.FromSeconds(6)));
+        options.AddPolicy(Register, context => Bucket(Address(context), burst: 5, refill: TimeSpan.FromMinutes(2)));
         options.AddPolicy(Upload, context => Bucket(UserId(context), burst: 20, refill: TimeSpan.FromSeconds(3)));
         options.AddPolicy(Similar, context => Bucket(UserId(context), burst: 60, refill: TimeSpan.FromSeconds(0.5)));
         options.AddPolicy(Export, context => Bucket(UserId(context), burst: 5, refill: TimeSpan.FromSeconds(12)));
@@ -39,6 +39,9 @@ internal static class RateLimits
             TokensPerPeriod = 1,
             ReplenishmentPeriod = refill
         });
+
+    private static string Address(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "";
 
     private static string UserId(HttpContext context) =>
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";

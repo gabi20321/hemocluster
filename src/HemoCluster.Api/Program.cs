@@ -59,8 +59,10 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapAuthEndpoints();
+app.MapUserEndpoints();
 app.MapFieldEndpoints();
 app.MapSlideEndpoints();
+app.MapExportEndpoints();
 app.MapCellEndpoints();
 app.MapMetricsEndpoints();
 

@@ -45,6 +45,8 @@ public static class DependencyInjection
         services.AddScoped<SlideSummaryQuery>();
         services.AddScoped<SlideIntegrityQuery>();
         services.AddScoped<SignOffSlideHandler>();
+        services.AddScoped<SlideReportQuery>();
+        services.AddScoped<TrainingCellsQuery>();
         services.AddScoped<SimilarCellsQuery>();
         services.AddScoped<FieldCellsQuery>();
         services.AddScoped<FieldImageQuery>();

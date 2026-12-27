@@ -18,7 +18,7 @@ public sealed class SlideIntegrityQuery(NpgsqlDataSource dataSource)
             : null;
     }
 
-    private static SlideIntegrity Check(SlideState state)
+    internal static SlideIntegrity Check(SlideState state)
     {
         var hash = state.ComputeHash();
         var signature = state.Signature;

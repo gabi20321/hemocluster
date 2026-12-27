@@ -16,6 +16,7 @@ import {
 import { classSign } from './classes.ts';
 import { Hemogram, ReclassifyForm, SelectedCell, SimilarStrip } from './Inspector.tsx';
 import { jobMessage, scopeText } from './review.ts';
+import { DownloadButton } from './DownloadButton.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { SignOff } from './SignOff.tsx';
 import { defaultCell, findStartSlide, latestJobs, similarPath } from './start.ts';
@@ -259,7 +260,7 @@ export function App({ user, onLogout }: { user: User; onLogout: () => void }) {
         slideStatus={status.data?.status}
         fields={fields}
         fieldId={field?.fieldId}
-        canUpload={canReview}
+        canReview={canReview}
         busy={saving}
         onSlide={openSlide}
         onField={openField}
@@ -302,6 +303,15 @@ export function App({ user, onLogout }: { user: User; onLogout: () => void }) {
         <div className="inspector-scroll">
           {slideId && (
             <Hemogram summary={summary.data} error={summary.error}>
+              {status.data && canReview && (
+                <DownloadButton
+                  key={`report ${slideId}`}
+                  path={`/slides/${slideId}/report.pdf`}
+                  fileName={`${status.data.externalSampleId}.pdf`}
+                  label="Download PDF"
+                  busyLabel="Preparing PDF"
+                />
+              )}
               {status.data && (
                 <SignOff
                   key={slideId}
@@ -336,7 +346,7 @@ export function App({ user, onLogout }: { user: User; onLogout: () => void }) {
           )}
         </div>
         {cell && !canReview && (
-          <p className="reclassify quiet">Your account can view results, but not change them.</p>
+          <p className="reclassify quiet">Your account can view results, but not change or download them. An admin can give you more access.</p>
         )}
         {cell && canReview && (
           <ReclassifyForm

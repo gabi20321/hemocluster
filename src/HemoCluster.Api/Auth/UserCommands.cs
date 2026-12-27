@@ -4,7 +4,7 @@ using HemoCluster.Infrastructure.Users;
 
 namespace HemoCluster.Api.Auth;
 
-/// <summary>Manages users from the terminal, so there is no default account and no endpoint that creates one.</summary>
+/// <summary>Manages users from the terminal. The first admin comes from here, because everyone who registers is a viewer.</summary>
 internal static class UserCommands
 {
     public const int MaxUsernameLength = 128;

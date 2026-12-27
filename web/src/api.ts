@@ -117,6 +117,11 @@ export interface User {
   role: 'VIEWER' | 'REVIEWER' | 'ADMIN';
 }
 
+export interface ManagedUser extends User {
+  id: string;
+  disabled: boolean;
+}
+
 export interface SlideIntegrity {
   status: 'NOT_SIGNED' | 'VALID' | 'MISMATCH';
   stateHash: string;
@@ -137,6 +142,8 @@ interface Problem {
     | 'SLIDE_SIGNED_OFF'
     | 'SLIDE_NOT_READY'
     | 'SLIDE_CHANGED'
+    | 'USERNAME_TAKEN'
+    | 'OWN_ROLE'
     | 'RATE_LIMITED'
     | 'STORAGE_UNAVAILABLE';
   cellIds?: string[];
@@ -168,7 +175,8 @@ export function onSessionExpired(listener: () => void) {
   };
 }
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Fails with an ApiError for every answer that is not a success. */
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(`/api/v1${path}`, init).catch((error: unknown) => {
     if (init?.signal?.aborted) throw error;
     throw new ApiError({});
@@ -181,15 +189,40 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const retryAfter = Number(response.headers.get('Retry-After')) || undefined;
     throw new ApiError({ ...problem, retryAfter });
   }
-  return response.headers.get('Content-Length') === '0' ? (undefined as T) : response.json();
+  return response;
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
+  const empty = response.status === 204 || response.headers.get('Content-Length') === '0';
+  return empty ? (undefined as T) : response.json();
+}
+
+/** Saves the answer as a file. Returns false, and saves nothing, when it is empty. */
+export async function download(path: string, fileName: string, signal: AbortSignal): Promise<boolean> {
+  const response = await send(path, { signal });
+  const file = await response.blob().catch((error: unknown) => {
+    if (signal.aborted) throw error;
+    throw new ApiError({ detail: 'The download was interrupted. Try again.' });
+  });
+  if (file.size === 0) return false;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = fileName;
+  link.click();
+  // some browsers still read the file after the click
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  return true;
 }
 
 export const imageUrl = (fieldId: string) => `/api/v1/fields/${fieldId}/image`;
 
 export const uploadField = (form: FormData) => request<UploadResult>('/fields', { method: 'POST', body: form });
 
-const post = <T>(path: string, body: object) =>
-  request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const sendJson = <T>(method: string, path: string, body: object) =>
+  request<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+const post = <T>(path: string, body: object) => sendJson<T>('POST', path, body);
 
 export const reclassify = (cells: CellVersion[], newClass: string) =>
   post<ReclassifyResult>('/cells/batch-reclassify', {
@@ -203,6 +236,10 @@ export const undoBatch = (batchId: string, cells: CellVersion[]) =>
 export const getSession = () => request<User>('/auth/me');
 
 export const login = (username: string, password: string) => post<User>('/auth/login', { username, password });
+
+export const register = (username: string, password: string) => post<User>('/auth/register', { username, password });
+
+export const setUserRole = (id: string, role: User['role']) => sendJson<void>('PUT', `/users/${id}/role`, { role });
 
 export const logout = () => request<void>('/auth/logout', { method: 'POST' });
 
